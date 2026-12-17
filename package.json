@@ -1,0 +1,33 @@
+{
+  "name": "coordinate-grid-array",
+  "version": "0.1.0",
+  "description": "Create arrays of arrays representing coordinates on an x, y grid.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "src/index.js",
+    "src/index.d.ts"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "grid",
+    "coordinates",
+    "2d-array",
+    "matrix",
+    "array"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
