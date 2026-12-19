@@ -1,6 +1,6 @@
 # coordinate-grid-array
 
-Create arrays of arrays representing coordinates on an x, y grid.
+Create 2D grids as arrays of arrays, and read and write cells by x, y coordinates. The origin can be the top-left corner or the centre of the grid.
 
 ## Install
 
@@ -10,70 +10,70 @@ npm install coordinate-grid-array
 
 ## Usage
 
-Grids are arrays of rows, so a cell is read as `grid[y][x]`, with `(0, 0)` at the top left.
-
 ```js
-import { createGrid, createCoordinateGrid } from 'coordinate-grid-array';
+import { createGrid, coords } from 'coordinate-grid-array';
 
-createGrid(3, 2);
-// [[null, null, null],
-//  [null, null, null]]
-
-createGrid(3, 2, 0);
+// Top-left origin: (0, 0) is the top-left cell, y increases downwards.
+const board = createGrid({ width: 3, height: 2, fill: 0 });
+board.set(2, 1, 5);
+board.rows;
 // [[0, 0, 0],
-//  [0, 0, 0]]
+//  [0, 0, 5]]
 
-createGrid(3, 2, (x, y) => x + y);
-// [[0, 1, 2],
-//  [1, 2, 3]]
+// Centred origin: (0, 0) is the middle cell, y increases upwards.
+const plane = createGrid({ size: 3, origin: 'center', fill: coords });
+plane.rows;
+// [[{ x: -1, y: 1 },  { x: 0, y: 1 },  { x: 1, y: 1 }],
+//  [{ x: -1, y: 0 },  { x: 0, y: 0 },  { x: 1, y: 0 }],
+//  [{ x: -1, y: -1 }, { x: 0, y: -1 }, { x: 1, y: -1 }]]
 
-createCoordinateGrid(2, 2);
-// [[{ x: 0, y: 0 }, { x: 1, y: 0 }],
-//  [{ x: 0, y: 1 }, { x: 1, y: 1 }]]
-```
+plane.get(1, 1);              // { x: 1, y: 1 } (top right)
+plane.get(5, 0);              // undefined (outside the grid)
+plane.get(0, 0).visited = true;
 
-### Centred grids
-
-`create2d` makes a square grid centred on `(0, 0)`, like a Cartesian plane: x increases to the right and y increases upwards. Read cells with `getCell(grid, x, y)`.
-
-```js
-import { create2d, getCell } from 'coordinate-grid-array';
-
-const grid = create2d(3);
-// [[{ coords: { x: -1, y: 1 } },  { coords: { x: 0, y: 1 } },  { coords: { x: 1, y: 1 } }],
-//  [{ coords: { x: -1, y: 0 } },  { coords: { x: 0, y: 0 } },  { coords: { x: 1, y: 0 } }],
-//  [{ coords: { x: -1, y: -1 } }, { coords: { x: 0, y: -1 } }, { coords: { x: 1, y: -1 } }]]
-
-getCell(grid, 1, 1);  // { coords: { x: 1, y: 1 } }  (top right)
-getCell(grid, 5, 0);  // undefined (outside the grid)
-
-getCell(grid, 0, 0).visited = true;   // modify a cell in place
-setCell(grid, -1, -1, { wall: true }); // or replace it
+// Loop over every cell by its coordinates, whatever the origin.
+for (let y = plane.maxY; y >= plane.minY; y--) {
+  for (let x = plane.minX; x <= plane.maxX; x++) {
+    plane.get(x, y);
+  }
+}
 ```
 
 ## API
 
-### `createGrid(width, height, fill = null)`
+### `createGrid(options)`
 
-Returns a `height` × `width` array of arrays. `fill` is either a value placed in every cell or a function `(x, y) => value` called for each cell. Throws a `RangeError` if `width` or `height` is not a non-negative integer.
+Returns a new `Grid`. Options:
 
-A fill value that is an object is shared by every cell. To give each cell its own object, pass a function: `createGrid(3, 3, () => ({}))`.
+| Option | Default | Description |
+|---|---|---|
+| `size` | | Width and height of a square grid. Use instead of `width` and `height`. |
+| `width` | | Number of columns. |
+| `height` | `width` | Number of rows. |
+| `origin` | `'top-left'` | `'top-left'`: (0, 0) is the top-left cell and y increases downwards. `'center'`: (0, 0) is the middle cell and y increases upwards. A centred grid needs an odd width and height. |
+| `fill` | `null` | A value for every cell, or a function `(x, y) => value` called with each cell's coordinates. |
 
-### `createCoordinateGrid(width, height)`
+Throws a `TypeError` if neither `size` nor `width` is given, or if both are, and a `RangeError` for sizes that aren't positive integers, an unknown `origin`, or an even width or height on a centred grid.
 
-Returns a grid where every cell is its own `{ x, y }` coordinate.
+A `fill` value that is an object is shared by every cell. To give each cell its own object, pass a function: `fill: () => ({})`. (A function value is always called as a fill function, so to fill cells *with* a function, wrap it: `fill: () => myFn`.)
 
-### `create2d(size = 3, fill)`
+### `coords(x, y)`
 
-Returns a `size` × `size` grid centred on `(0, 0)`. `size` must be an odd positive integer, so that there is a centre cell; anything else throws a `RangeError`. `fill` is an optional function `(x, y) => value` that receives each cell's centred coordinates; by default each cell is `{ coords: { x, y } }`.
+A ready-made fill function that gives each cell its own coordinates as `{ x, y }`.
 
-### `getCell(grid, x, y)`
+### `Grid`
 
-Returns the cell at centred coordinates `(x, y)` in a grid made by `create2d`, or `undefined` if `(x, y)` is outside the grid or not a pair of integers.
+| Member | Description |
+|---|---|
+| `grid.get(x, y)` | The cell at (x, y), or `undefined` if it's outside the grid. |
+| `grid.set(x, y, value)` | Replaces the cell at (x, y) and returns `value`. Throws a `RangeError` if (x, y) is outside the grid. |
+| `grid.inBounds(x, y)` | Whether (x, y) is a cell in the grid. Coordinates must be integers. |
+| `grid.rows` | The cells as a plain array of arrays, read as `rows[row][col]` with row 0 at the top. Change cells freely, but don't add or remove rows or columns. |
+| `grid.width`, `grid.height` | The grid's size. |
+| `grid.origin` | `'top-left'` or `'center'`. |
+| `grid.minX`, `grid.maxX`, `grid.minY`, `grid.maxY` | The range of valid coordinates. |
 
-### `setCell(grid, x, y, value)`
-
-Replaces the cell at centred coordinates `(x, y)` in a grid made by `create2d` with `value`, and returns `value`. Throws a `RangeError` if `(x, y)` is outside the grid or not a pair of integers, rather than silently ignoring the write.
+A grid's properties can't be reassigned, but its cells can be changed.
 
 ## License
 

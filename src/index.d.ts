@@ -1,38 +1,76 @@
+export type Origin = 'top-left' | 'center';
+
 export interface Coordinate {
   x: number;
   y: number;
 }
 
-/**
- * Create a 2D grid as an array of rows, indexed as `grid[y][x]`.
- * `fill` is either a value for every cell or a function of `(x, y)`.
- */
-export function createGrid(width: number, height: number): null[][];
+interface BaseGridOptions {
+  /**
+   * Where (0, 0) is. `'top-left'` (default): y increases downwards.
+   * `'center'`: (0, 0) is the middle cell and y increases upwards; the width
+   * and height must be odd.
+   */
+  origin?: Origin;
+}
+
+interface SizeOptions extends BaseGridOptions {
+  /** Width and height of a square grid. */
+  size: number;
+  width?: never;
+  height?: never;
+}
+
+interface WidthHeightOptions extends BaseGridOptions {
+  size?: never;
+  /** Number of columns. */
+  width: number;
+  /** Number of rows. Defaults to `width`. */
+  height?: number;
+}
+
+export type GridOptions<T> = (SizeOptions | WidthHeightOptions) & {
+  /** A value for every cell, or a function called with each cell's grid coordinates. */
+  fill?: T | ((x: number, y: number) => T);
+};
+
+export class Grid<T> {
+  constructor(options: GridOptions<T>);
+
+  /** Number of columns. */
+  readonly width: number;
+  /** Number of rows. */
+  readonly height: number;
+  /** Where (0, 0) is. */
+  readonly origin: Origin;
+  /** Smallest x coordinate in the grid. */
+  readonly minX: number;
+  /** Largest x coordinate in the grid. */
+  readonly maxX: number;
+  /** Smallest y coordinate in the grid. */
+  readonly minY: number;
+  /** Largest y coordinate in the grid. */
+  readonly maxY: number;
+  /**
+   * The cells as a plain array of arrays, read as `rows[row][col]`, with row 0
+   * at the top. Cells can be changed, but rows should not be added or removed.
+   */
+  readonly rows: T[][];
+
+  /** Whether (x, y) is a cell in this grid. */
+  inBounds(x: number, y: number): boolean;
+  /** Get the cell at (x, y), or `undefined` if it is outside the grid. */
+  get(x: number, y: number): T | undefined;
+  /** Replace the cell at (x, y) and return the value. Throws a `RangeError` outside the grid. */
+  set(x: number, y: number, value: T): T;
+}
+
+/** Create a grid. Cells default to `null`. */
 export function createGrid<T>(
-  width: number,
-  height: number,
-  fill: T | ((x: number, y: number) => T),
-): T[][];
+  options: (SizeOptions | WidthHeightOptions) & { fill: (x: number, y: number) => T },
+): Grid<T>;
+export function createGrid(options: SizeOptions | WidthHeightOptions): Grid<null>;
+export function createGrid<T>(options: GridOptions<T> & { fill: T }): Grid<T>;
 
-/** Create a grid where every cell holds its own coordinates as `{ x, y }`. */
-export function createCoordinateGrid(width: number, height: number): Coordinate[][];
-
-/**
- * Create a square grid centred on (0, 0): x increases to the right, y increases
- * upwards. `size` must be an odd positive integer. Cells default to
- * `{ coords: { x, y } }`.
- */
-export function create2d(size?: number): { coords: Coordinate }[][];
-export function create2d<T>(size: number, fill: (x: number, y: number) => T): T[][];
-
-/**
- * Get the cell at centred coordinates (x, y) in a grid made by `create2d`.
- * Returns `undefined` if (x, y) is outside the grid.
- */
-export function getCell<T>(grid: T[][], x: number, y: number): T | undefined;
-
-/**
- * Replace the cell at centred coordinates (x, y) in a grid made by `create2d`.
- * Returns the value. Throws a `RangeError` if (x, y) is outside the grid.
- */
-export function setCell<T>(grid: T[][], x: number, y: number, value: T): T;
+/** A fill function that gives each cell its own coordinates as `{ x, y }`. */
+export function coords(x: number, y: number): Coordinate;

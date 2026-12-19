@@ -1,104 +1,200 @@
+const ORIGINS = ['top-left', 'center'];
+
 /**
- * Create a 2D grid as an array of rows, indexed as `grid[y][x]`.
+ * A 2D grid of cells, stored as an array of rows.
+ *
+ * With `origin: 'top-left'`, (0, 0) is the top-left cell, x increases to the
+ * right and y increases downwards. With `origin: 'center'`, (0, 0) is the
+ * middle cell, x increases to the right and y increases upwards.
+ *
+ * Create grids with `createGrid`.
  *
  * @template T
- * @param {number} width - Number of columns (x axis).
- * @param {number} height - Number of rows (y axis).
- * @param {T | ((x: number, y: number) => T)} [fill=null] - A value for every
- *   cell, or a function called with each cell's `(x, y)` that returns its value.
- * @returns {T[][]}
  */
-export function createGrid(width, height, fill = null) {
-  assertSize(width, 'width');
-  assertSize(height, 'height');
+export class Grid {
+  #colOffset;
+  #rowOffset;
+  #yDirection;
 
-  const makeCell = typeof fill === 'function' ? fill : () => fill;
+  /**
+   * @param {GridOptions<T>} [options]
+   */
+  constructor(options = {}) {
+    const { width, height, origin } = resolveOptions(options);
+    const fill = 'fill' in options ? options.fill : null;
 
-  return Array.from({ length: height }, (_, y) =>
-    Array.from({ length: width }, (_, x) => makeCell(x, y)),
-  );
-}
+    /** Number of columns. */
+    this.width = width;
+    /** Number of rows. */
+    this.height = height;
+    /** Where (0, 0) is: `'top-left'` or `'center'`. */
+    this.origin = origin;
 
-/**
- * Create a grid where every cell holds its own coordinates as `{ x, y }`.
- *
- * @param {number} width - Number of columns (x axis).
- * @param {number} height - Number of rows (y axis).
- * @returns {{ x: number, y: number }[][]}
- */
-export function createCoordinateGrid(width, height) {
-  return createGrid(width, height, (x, y) => ({ x, y }));
-}
+    if (origin === 'center') {
+      const halfWidth = (width - 1) / 2;
+      const halfHeight = (height - 1) / 2;
+      this.minX = -halfWidth;
+      this.maxX = halfWidth;
+      this.minY = -halfHeight;
+      this.maxY = halfHeight;
+      this.#colOffset = halfWidth;
+      this.#rowOffset = halfHeight;
+      this.#yDirection = -1;
+    } else {
+      this.minX = 0;
+      this.maxX = width - 1;
+      this.minY = 0;
+      this.maxY = height - 1;
+      this.#colOffset = 0;
+      this.#rowOffset = 0;
+      this.#yDirection = 1;
+    }
 
-/**
- * Create a square grid centred on (0, 0), like a Cartesian plane.
- *
- * The middle cell is (0, 0), x increases to the right and y increases
- * upwards, so for `size = 3` the top-left cell is (-1, 1) and the
- * bottom-right is (1, -1). Read cells with `getCell(grid, x, y)`.
- *
- * @template T
- * @param {number} [size=3] - Cells per side. Must be an odd positive integer
- *   so that there is a centre cell.
- * @param {(x: number, y: number) => T} [fill] - Called with each cell's
- *   centred `(x, y)`. Defaults to `{ coords: { x, y } }`.
- * @returns {T[][]}
- */
-export function create2d(size = 3, fill = (x, y) => ({ coords: { x, y } })) {
-  if (!Number.isInteger(size) || size < 1 || size % 2 === 0) {
-    throw new RangeError(`size must be an odd positive integer, got ${size}`);
+    const makeCell = typeof fill === 'function' ? fill : () => fill;
+
+    /**
+     * The cells as a plain array of arrays, read as `rows[row][col]`, with
+     * row 0 at the top. Cells can be changed, but rows should not be added
+     * or removed.
+     *
+     * @type {T[][]}
+     */
+    this.rows = Array.from({ length: height }, (_, row) =>
+      Array.from({ length: width }, (_, col) =>
+        // Centred y counts up from the bottom; written this way to avoid -0.
+        makeCell(col - this.#colOffset, origin === 'center' ? this.#rowOffset - row : row),
+      ),
+    );
+
+    Object.freeze(this);
   }
-  if (typeof fill !== 'function') {
-    throw new TypeError('fill must be a function of (x, y)');
+
+  /**
+   * Whether (x, y) is a cell in this grid.
+   *
+   * @param {number} x
+   * @param {number} y
+   * @returns {boolean}
+   */
+  inBounds(x, y) {
+    return (
+      Number.isInteger(x) &&
+      Number.isInteger(y) &&
+      x >= this.minX &&
+      x <= this.maxX &&
+      y >= this.minY &&
+      y <= this.maxY
+    );
   }
 
-  const half = (size - 1) / 2;
-  return createGrid(size, size, (col, row) => fill(col - half, half - row));
+  /**
+   * Get the cell at (x, y).
+   *
+   * @param {number} x
+   * @param {number} y
+   * @returns {T | undefined} The cell, or `undefined` if (x, y) is outside the grid.
+   */
+  get(x, y) {
+    if (!this.inBounds(x, y)) return undefined;
+    return this.rows[this.#rowOffset + y * this.#yDirection][x + this.#colOffset];
+  }
+
+  /**
+   * Replace the cell at (x, y).
+   *
+   * @param {number} x
+   * @param {number} y
+   * @param {T} value
+   * @returns {T} The value that was set.
+   * @throws {RangeError} If (x, y) is outside the grid.
+   */
+  set(x, y, value) {
+    if (!this.inBounds(x, y)) {
+      throw new RangeError(`(${x}, ${y}) is outside the grid`);
+    }
+    this.rows[this.#rowOffset + y * this.#yDirection][x + this.#colOffset] = value;
+    return value;
+  }
 }
 
 /**
- * Get the cell at centred coordinates (x, y) in a grid made by `create2d`.
+ * Create a grid.
  *
  * @template T
- * @param {T[][]} grid - A grid returned by `create2d`.
- * @param {number} x - Horizontal position; 0 is the centre column.
- * @param {number} y - Vertical position; 0 is the centre row, positive is up.
- * @returns {T | undefined} The cell, or `undefined` if (x, y) is outside the grid.
+ * @param {GridOptions<T>} [options]
+ * @returns {Grid<T>}
+ *
+ * @example
+ * createGrid({ width: 3, height: 2, fill: 0 });
+ * createGrid({ size: 5, origin: 'center', fill: coords });
  */
-export function getCell(grid, x, y) {
-  const index = toIndex(grid, x, y);
-  return index && grid[index.row][index.col];
+export function createGrid(options) {
+  return new Grid(options);
 }
 
 /**
- * Replace the cell at centred coordinates (x, y) in a grid made by `create2d`.
+ * A fill function that gives each cell its own coordinates as `{ x, y }`.
  *
- * @template T
- * @param {T[][]} grid - A grid returned by `create2d`.
- * @param {number} x - Horizontal position; 0 is the centre column.
- * @param {number} y - Vertical position; 0 is the centre row, positive is up.
- * @param {T} value - The new cell value.
- * @returns {T} The value that was set.
- * @throws {RangeError} If (x, y) is outside the grid or not a pair of integers.
+ * @param {number} x
+ * @param {number} y
+ * @returns {{ x: number, y: number }}
  */
-export function setCell(grid, x, y, value) {
-  const index = toIndex(grid, x, y);
-  if (!index) {
-    throw new RangeError(`(${x}, ${y}) is outside the grid`);
+export function coords(x, y) {
+  return { x, y };
+}
+
+/**
+ * @template T
+ * @typedef {object} GridOptions
+ * @property {number} [size] - Width and height of a square grid. Use instead of
+ *   `width` and `height`.
+ * @property {number} [width] - Number of columns.
+ * @property {number} [height] - Number of rows. Defaults to `width`.
+ * @property {'top-left' | 'center'} [origin='top-left'] - Where (0, 0) is. A
+ *   centred grid needs an odd width and height so that it has a middle cell.
+ * @property {T | ((x: number, y: number) => T)} [fill=null] - A value for every
+ *   cell, or a function called with each cell's grid coordinates.
+ */
+
+function resolveOptions(options) {
+  if (options === null || typeof options !== 'object') {
+    throw new TypeError('createGrid expects an options object');
   }
-  grid[index.row][index.col] = value;
-  return value;
+
+  const { size, origin = 'top-left' } = options;
+  let { width, height } = options;
+
+  if (size !== undefined) {
+    if (width !== undefined || height !== undefined) {
+      throw new TypeError('Pass either size or width/height, not both');
+    }
+    width = size;
+    height = size;
+  } else if (width === undefined) {
+    throw new TypeError('Pass a size, or a width (and optionally a height)');
+  } else if (height === undefined) {
+    height = width;
+  }
+
+  const sizeName = size !== undefined ? 'size' : null;
+  assertDimension(width, sizeName ?? 'width');
+  assertDimension(height, sizeName ?? 'height');
+
+  if (!ORIGINS.includes(origin)) {
+    throw new RangeError(`origin must be 'top-left' or 'center', got ${origin}`);
+  }
+
+  if (origin === 'center' && (width % 2 === 0 || height % 2 === 0)) {
+    throw new RangeError(
+      `A centred grid needs an odd width and height, got ${width} x ${height}`,
+    );
+  }
+
+  return { width, height, origin };
 }
 
-function toIndex(grid, x, y) {
-  const half = (grid.length - 1) / 2;
-  if (!Number.isInteger(x) || !Number.isInteger(y)) return undefined;
-  if (Math.abs(x) > half || Math.abs(y) > half) return undefined;
-  return { row: half - y, col: half + x };
-}
-
-function assertSize(value, name) {
-  if (!Number.isInteger(value) || value < 0) {
-    throw new RangeError(`${name} must be a non-negative integer, got ${value}`);
+function assertDimension(value, name) {
+  if (!Number.isInteger(value) || value < 1) {
+    throw new RangeError(`${name} must be a positive integer, got ${value}`);
   }
 }
