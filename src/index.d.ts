@@ -52,8 +52,42 @@ export type GridOptions<T> = (SizeOptions | WidthHeightOptions) & {
   fill?: T | ((x: number, y: number) => T);
 };
 
+export interface GridJSON<T> {
+  width: number;
+  height: number;
+  origin: Origin;
+  rows: T[][];
+}
+
+interface FromStringOptions {
+  /** Where (0, 0) is. Defaults to `'top-left'`. */
+  origin?: Origin;
+  /** Splits each line into cells, e.g. `','` or `/\s+/`. By default each character is a cell. */
+  separator?: string | RegExp;
+}
+
 export class Grid<T> {
   constructor(options: GridOptions<T>);
+
+  /**
+   * Create a grid from an array of equal-length rows, read as `rows[row][col]`
+   * with row 0 at the top. The cells are copied.
+   */
+  static fromRows<T>(rows: readonly (readonly T[])[], options?: { origin?: Origin }): Grid<T>;
+
+  /**
+   * Create a grid from text, one line per row. Each character is a cell unless
+   * `separator` is given. Blank lines at the start and end and shared
+   * indentation are removed. `cell` turns each cell's text into its value.
+   */
+  static fromString(text: string, options?: FromStringOptions): Grid<string>;
+  static fromString<T>(
+    text: string,
+    options: FromStringOptions & { cell: (text: string, x: number, y: number) => T },
+  ): Grid<T>;
+
+  /** The grid as plain data, used by `JSON.stringify(grid)`. */
+  toJSON(): GridJSON<T>;
 
   /** Number of columns. */
   readonly width: number;

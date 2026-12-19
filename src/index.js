@@ -337,6 +337,108 @@ export class Grid {
   }
 
   /**
+   * The grid as plain data, used by `JSON.stringify(grid)`. Restore it with
+   * `Grid.fromRows(data.rows, { origin: data.origin })`.
+   *
+   * @returns {{ width: number, height: number, origin: 'top-left' | 'center', rows: T[][] }}
+   */
+  toJSON() {
+    return {
+      width: this.width,
+      height: this.height,
+      origin: this.origin,
+      rows: this.rows.map((row) => row.slice()),
+    };
+  }
+
+  /**
+   * Create a grid from an array of rows, read as `rows[row][col]` with row 0
+   * at the top. The cells are copied, so later changes to `rows` don't affect
+   * the grid.
+   *
+   * @template T
+   * @param {T[][]} rows - A non-empty array of equal-length, non-empty rows.
+   * @param {{ origin?: 'top-left' | 'center' }} [options]
+   * @returns {Grid<T>}
+   * @throws {TypeError} If `rows` is not an array of arrays.
+   * @throws {RangeError} If there are no rows, or the rows differ in length.
+   */
+  static fromRows(rows, { origin = 'top-left' } = {}) {
+    if (!Array.isArray(rows) || !rows.every(Array.isArray)) {
+      throw new TypeError('fromRows expects an array of arrays');
+    }
+    if (rows.length === 0 || rows[0].length === 0) {
+      throw new RangeError('fromRows needs at least one row with at least one cell');
+    }
+    const width = rows[0].length;
+    rows.forEach((row, index) => {
+      if (row.length !== width) {
+        throw new RangeError(
+          `Every row must have the same length: row 0 has ${width} cells but row ${index} has ${row.length}`,
+        );
+      }
+    });
+
+    const grid = new Grid({ width, height: rows.length, origin });
+    rows.forEach((row, index) => {
+      const target = grid.rows[index];
+      for (let col = 0; col < width; col++) target[col] = row[col];
+    });
+    return grid;
+  }
+
+  /**
+   * Create a grid from text, one line per row with the top line first. By
+   * default each character is a cell; pass `separator` to split lines into
+   * longer cells instead.
+   *
+   * Blank lines at the start and end, and indentation shared by every line,
+   * are removed, so the text can be written as an indented template string.
+   * This also drops a top or bottom row made only of spaces, and a column of
+   * spaces down the left side.
+   *
+   * @template T
+   * @param {string} text
+   * @param {object} [options]
+   * @param {'top-left' | 'center'} [options.origin='top-left']
+   * @param {string | RegExp} [options.separator] - Splits each line into
+   *   cells, e.g. `','` or `/\s+/`. Lines are trimmed first.
+   * @param {(text: string, x: number, y: number) => T} [options.cell] - Turns
+   *   each cell's text into its value. By default cells stay as strings.
+   * @returns {Grid<T>}
+   * @throws {RangeError} If there are no rows, or the rows differ in length.
+   *
+   * @example
+   * Grid.fromString(`
+   *   #####
+   *   #.@.#
+   *   #####
+   * `);
+   */
+  static fromString(text, { origin = 'top-left', separator, cell } = {}) {
+    if (typeof text !== 'string') {
+      throw new TypeError('fromString expects a string');
+    }
+    if (cell !== undefined) assertFunction(cell, 'fromString cell option');
+
+    const lines = text.split(/\r?\n/);
+    while (lines.length > 0 && lines[0].trim() === '') lines.shift();
+    while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+
+    const indent = Math.min(
+      ...lines.filter((line) => line.trim() !== '').map((line) => /^[ \t]*/.exec(line)[0].length),
+    );
+    const rows = lines.map((line) => {
+      const content = line.slice(indent);
+      // Array.from splits by character, keeping emoji and other symbols whole.
+      return separator === undefined ? Array.from(content) : content.trim().split(separator);
+    });
+
+    const grid = Grid.fromRows(rows, { origin });
+    return cell ? grid.map((value, x, y) => cell(value, x, y)) : grid;
+  }
+
+  /**
    * Shows the rendered grid when the grid is passed to `console.log` in Node.
    *
    * @returns {string}

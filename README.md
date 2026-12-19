@@ -65,6 +65,31 @@ plane.neighbours(0, 0);                       // [{ cell, x: -1, y: 1 }, { cell,
 plane.neighbours(0, 0, { diagonals: false }); // above, left, right, below
 ```
 
+### Creating grids from data
+
+```js
+import { Grid } from 'coordinate-grid-array';
+
+// From text: each character is a cell. Indentation and blank edge lines are ignored.
+const level = Grid.fromString(`
+  #####
+  #.@.#
+  #####
+`);
+level.find((cell) => cell === '@');        // { cell: '@', x: 2, y: 1 }
+
+// Longer cells with a separator, turned into values with a cell function.
+const numbers = Grid.fromString('1, 2, 3\n4, 5, 6', { separator: /\s*,\s*/, cell: Number });
+
+// From an array of rows.
+const board = Grid.fromRows([['x', 'o'], ['o', 'x']]);
+
+// Save and restore, keeping the origin.
+const saved = JSON.stringify(level);
+const data = JSON.parse(saved);
+const restored = Grid.fromRows(data.rows, { origin: data.origin });
+```
+
 ## API
 
 ### `createGrid(options)`
@@ -82,6 +107,22 @@ Returns a new `Grid`. Options:
 Throws a `TypeError` if neither `size` nor `width` is given, or if both are, and a `RangeError` for sizes that aren't positive integers, an unknown `origin`, or an even width or height on a centred grid.
 
 A `fill` value that is an object is shared by every cell. To give each cell its own object, pass a function: `fill: () => ({})`. (A function value is always called as a fill function, so to fill cells *with* a function, wrap it: `fill: () => myFn`.)
+
+### `Grid.fromRows(rows, { origin = 'top-left' })`
+
+Returns a new `Grid` from an array of rows, read as `rows[row][col]` with row 0 at the top. The cells are copied, so later changes to `rows` don't affect the grid. Throws a `TypeError` if `rows` isn't an array of arrays, and a `RangeError` if it's empty or the rows differ in length.
+
+### `Grid.fromString(text, { origin = 'top-left', separator, cell })`
+
+Returns a new `Grid` from text, one line per row with the top line first. Blank lines at the start and end, and indentation shared by every line, are removed, so the text can be an indented template string.
+
+- By default each character is a cell, kept as a string. Emoji count as one character.
+- `separator` (a string or regular expression, such as `','` or `/\s+/`) splits each line into longer cells instead. Lines are trimmed first.
+- `cell: (text, x, y) => value` turns each cell's text into its value, for example `cell: Number`.
+
+Throws a `RangeError` if there are no rows or the rows differ in length.
+
+Because blank edge lines and shared indentation are removed, a top or bottom row made only of spaces is dropped, and so is a column of spaces down the left side. Some editors also remove trailing spaces, which can make rows uneven. If spaces are meaningful cells, use another character for them, such as `.`.
 
 ### `coords(x, y)`
 
@@ -101,6 +142,7 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | `grid.count((cell, x, y, grid) => boolean)` | The number of cells for which the function returns a truthy value. |
 | `grid.map((cell, x, y, grid) => value)` | Returns a new `Grid` with the same size and origin, where each cell is the function's result for the matching cell. Called in reading order. The original grid is unchanged. |
 | `grid.render({ cell, axes = true })` | Draws the grid as a text string, one line per row with the top row first, for logging or debugging. `axes` labels columns and rows with their coordinates. `cell: (cell, x, y) => string` controls how each cell is shown; by default `null` and `undefined` show as `·`, objects as JSON and anything else with `String()`. Columns are padded to line up. |
+| `grid.toJSON()` | The grid as plain data: `{ width, height, origin, rows }`, with the rows copied. Used by `JSON.stringify(grid)`. Restore with `Grid.fromRows(data.rows, { origin: data.origin })`. |
 | `grid.toString()` | The same as `grid.render()` with default options. Called automatically when a grid is turned into a string. |
 | `grid.neighbours(x, y, { diagonals = true })` | The cells next to (x, y) that are inside the grid, as `{ cell, x, y }` objects in reading order: the row above first, left to right. All 8 by default; with `diagonals: false`, only the 4 above, left, right and below. Edge and corner cells have fewer. Throws a `RangeError` if (x, y) is outside the grid. |
 | `grid.inBounds(x, y)` | Whether (x, y) is a cell in the grid. Coordinates must be integers. |
