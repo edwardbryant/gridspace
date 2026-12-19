@@ -60,6 +60,18 @@ plane.filter((cell, x, y) => x === y);        // [{ cell, x: -1, y: -1 }, ...]
 plane.some((cell) => cell.visited);           // true
 plane.count((cell, x) => x > 0);              // 3
 
+// The connected area around a cell, and the shortest route between two cells.
+const maze = Grid.fromString(`
+  #######
+  #@..#$#
+  #.#...#
+  #######
+`);
+maze.floodFill(1, 1, { match: (cell) => cell !== '#' });   // every open cell reachable from (1, 1)
+maze.path(maze.find((c) => c === '@'), maze.find((c) => c === '$'), {
+  passable: (cell) => cell !== '#',
+});                                           // [{ cell: '@', x: 1, y: 1 }, ..., { cell: '$', x: 5, y: 1 }]
+
 // The cells around (0, 0): all 8 by default, or 4 without diagonals.
 plane.neighbours(0, 0);                       // [{ cell, x: -1, y: 1 }, { cell, x: 0, y: 1 }, ...]
 plane.neighbours(0, 0, { diagonals: false }); // above, left, right, below
@@ -141,6 +153,8 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | `grid.some((cell, x, y, grid) => boolean)` | `true` if the function returns a truthy value for any cell. Stops at the first match. |
 | `grid.count((cell, x, y, grid) => boolean)` | The number of cells for which the function returns a truthy value. |
 | `grid.map((cell, x, y, grid) => value)` | Returns a new `Grid` with the same size and origin, where each cell is the function's result for the matching cell. Called in reading order. The original grid is unchanged. |
+| `grid.floodFill(x, y, { match, diagonals = false })` | The area connected to (x, y), like a paint bucket: the start cell and every matching cell reachable through matching cells, as `{ cell, x, y }` objects in reading order. By default a cell matches if it equals the start cell; pass `match: (cell, x, y, grid) => boolean` to choose. `diagonals: true` also joins cells that touch at a corner. Returns `[]` if the start cell doesn't match. Doesn't change the grid; to paint the area, `set` each result. Throws a `RangeError` if (x, y) is outside the grid. |
+| `grid.path(from, to, { passable, diagonals = false })` | A shortest route from `from` to `to` (any objects with `x` and `y`, such as `find` results), as `{ cell, x, y }` objects including both ends, or `undefined` if there's none. `passable: (cell, x, y, grid) => boolean` chooses which cells can be walked through (all by default); the start cell is never checked, the end cell is. Every step counts the same. With `diagonals: true`, diagonal steps are allowed but can't cut corners: both cells beside the step must be passable. Throws a `RangeError` if either end is outside the grid. |
 | `grid.render({ cell, axes = true })` | Draws the grid as a text string, one line per row with the top row first, for logging or debugging. `axes` labels columns and rows with their coordinates. `cell: (cell, x, y) => string` controls how each cell is shown; by default `null` and `undefined` show as `·`, objects as JSON and anything else with `String()`. Columns are padded to line up. |
 | `grid.toJSON()` | The grid as plain data: `{ width, height, origin, rows }`, with the rows copied. Used by `JSON.stringify(grid)`. Restore with `Grid.fromRows(data.rows, { origin: data.origin })`. |
 | `grid.toString()` | The same as `grid.render()` with default options. Called automatically when a grid is turned into a string. |

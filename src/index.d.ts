@@ -159,6 +159,36 @@ export class Grid<T> {
    * Throws a `RangeError` if (x, y) is outside the grid.
    */
   neighbours(x: number, y: number, options?: { diagonals?: boolean }): Neighbour<T>[];
+  /**
+   * The area connected to (x, y): the start cell plus every matching cell
+   * reachable through matching cells, in reading order. By default cells match
+   * if they equal the start cell. Empty if the start cell doesn't match.
+   * Doesn't change the grid. Throws a `RangeError` if (x, y) is outside the grid.
+   */
+  floodFill(
+    x: number,
+    y: number,
+    options?: {
+      match?: (cell: T, x: number, y: number, grid: Grid<T>) => unknown;
+      /** Also connect cells that only touch at a corner. Defaults to `false`. */
+      diagonals?: boolean;
+    },
+  ): CellEntry<T>[];
+  /**
+   * A shortest path from `from` to `to`, including both ends, or `undefined` if
+   * there is none. Every step counts the same; diagonal steps can't cut
+   * corners. Throws a `RangeError` if either end is outside the grid.
+   */
+  path(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    options?: {
+      /** Which cells can be walked through. The start is never checked. Defaults to all. */
+      passable?: (cell: T, x: number, y: number, grid: Grid<T>) => unknown;
+      /** Allow diagonal steps. Defaults to `false`. */
+      diagonals?: boolean;
+    },
+  ): CellEntry<T>[] | undefined;
 }
 
 /** Create a grid. Cells default to `null`. */

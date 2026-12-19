@@ -11,6 +11,7 @@ const ALL_OFFSETS = [
   [-1, 0], [1, 0],
   [-1, 1], [0, 1], [1, 1],
 ];
+const DIAGONAL_OFFSETS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 
 /**
  * A 2D grid of cells, stored as an array of rows.
@@ -474,6 +475,181 @@ export class Grid {
       }
     }
     return result;
+  }
+
+  /**
+   * Find the area connected to (x, y): the start cell plus every cell that
+   * matches and can be reached from it through matching cells. Like a paint
+   * bucket, by default a cell matches if it equals the start cell. The grid
+   * is not changed.
+   *
+   * @param {number} x
+   * @param {number} y
+   * @param {object} [options]
+   * @param {(cell: T, x: number, y: number, grid: Grid<T>) => unknown} [options.match] -
+   *   Which cells belong to the area. Defaults to cells equal to the start
+   *   cell (`NaN` equals `NaN`).
+   * @param {boolean} [options.diagonals=false] - Also connect cells that only
+   *   touch at a corner.
+   * @returns {{ cell: T, x: number, y: number }[]} The connected cells in
+   *   reading order; empty if the start cell itself doesn't match.
+   * @throws {RangeError} If (x, y) is outside the grid.
+   *
+   * @example
+   * // Paint the area around (2, 3) red.
+   * for (const { x, y } of grid.floodFill(2, 3)) grid.set(x, y, 'red');
+   */
+  floodFill(x, y, { match, diagonals = false } = {}) {
+    const start = this.#indexOf(x, y);
+    const startCell = this.get(x, y);
+    if (match === undefined) {
+      match = (cell) => cell === startCell || (cell !== cell && startCell !== startCell);
+    } else {
+      assertFunction(match, 'floodFill match option');
+    }
+
+    const size = this.width * this.height;
+    // 0 = not checked yet, 1 = in the area, 2 = checked and not a match.
+    const state = new Uint8Array(size);
+    const queue = new Int32Array(size);
+    let head = 0;
+    let tail = 0;
+
+    const visit = (index) => {
+      const { cell, x: cx, y: cy } = this.#entryAt(index);
+      if (match(cell, cx, cy, this)) {
+        state[index] = 1;
+        queue[tail++] = index;
+      } else {
+        state[index] = 2;
+      }
+    };
+
+    visit(start);
+    const offsets = diagonals ? ALL_OFFSETS : ORTHOGONAL_OFFSETS;
+    while (head < tail) {
+      const index = queue[head++];
+      for (const [right, down] of offsets) {
+        const next = this.#step(index, right, down);
+        if (next !== -1 && state[next] === 0) visit(next);
+      }
+    }
+
+    const area = [];
+    for (let index = 0; index < size; index++) {
+      if (state[index] === 1) area.push(this.#entryAt(index));
+    }
+    return area;
+  }
+
+  /**
+   * Find a shortest path from one cell to another, moving one cell at a
+   * time. Returns the cells along the way, including both ends, or
+   * `undefined` if the end can't be reached.
+   *
+   * Every step counts the same, so with `diagonals: true` a diagonal step
+   * costs the same as a straight one. A diagonal step isn't allowed to cut
+   * a corner: both cells it passes between must be passable.
+   *
+   * @param {{ x: number, y: number }} from - Start; any object with `x` and
+   *   `y`, such as a result of `find`.
+   * @param {{ x: number, y: number }} to - End.
+   * @param {object} [options]
+   * @param {(cell: T, x: number, y: number, grid: Grid<T>) => unknown} [options.passable] -
+   *   Which cells can be walked through. Defaults to every cell. The start
+   *   cell is never checked; the end cell is.
+   * @param {boolean} [options.diagonals=false] - Allow diagonal steps.
+   * @returns {{ cell: T, x: number, y: number }[] | undefined}
+   * @throws {RangeError} If `from` or `to` is outside the grid.
+   *
+   * @example
+   * grid.path(grid.find((c) => c === '@'), grid.find((c) => c === '$'), {
+   *   passable: (cell) => cell !== '#',
+   * });
+   */
+  path(from, to, { passable, diagonals = false } = {}) {
+    if (from === null || typeof from !== 'object' || to === null || typeof to !== 'object') {
+      throw new TypeError('path expects start and end objects with x and y');
+    }
+    const start = this.#indexOf(from.x, from.y);
+    const goal = this.#indexOf(to.x, to.y);
+    if (passable !== undefined) assertFunction(passable, 'path passable option');
+
+    const size = this.width * this.height;
+    // 0 = not checked yet, 1 = passable, 2 = blocked.
+    const state = new Uint8Array(size);
+    const canEnter = (index) => {
+      if (state[index] === 0) {
+        if (passable === undefined) {
+          state[index] = 1;
+        } else {
+          const { cell, x, y } = this.#entryAt(index);
+          state[index] = passable(cell, x, y, this) ? 1 : 2;
+        }
+      }
+      return state[index] === 1;
+    };
+
+    if (start !== goal && !canEnter(goal)) return undefined;
+
+    const previous = new Int32Array(size).fill(-1);
+    const queue = new Int32Array(size);
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    previous[start] = start;
+
+    while (head < tail && previous[goal] === -1) {
+      const index = queue[head++];
+      const tryStep = (right, down) => {
+        const next = this.#step(index, right, down);
+        if (next !== -1 && previous[next] === -1 && canEnter(next)) {
+          previous[next] = index;
+          queue[tail++] = next;
+        }
+      };
+      for (const [right, down] of ORTHOGONAL_OFFSETS) tryStep(right, down);
+      if (diagonals) {
+        for (const [right, down] of DIAGONAL_OFFSETS) {
+          const across = this.#step(index, right, 0);
+          const vertical = this.#step(index, 0, down);
+          if (across !== -1 && vertical !== -1 && canEnter(across) && canEnter(vertical)) {
+            tryStep(right, down);
+          }
+        }
+      }
+    }
+
+    if (previous[goal] === -1) return undefined;
+    const route = [];
+    for (let index = goal; ; index = previous[index]) {
+      route.push(this.#entryAt(index));
+      if (index === start) break;
+    }
+    return route.reverse();
+  }
+
+  /** The flat index (row * width + col) of (x, y). Throws outside the grid. */
+  #indexOf(x, y) {
+    if (!this.inBounds(x, y)) {
+      throw new RangeError(`(${x}, ${y}) is outside the grid`);
+    }
+    return (this.#rowOffset + y * this.#yDirection) * this.width + x + this.#colOffset;
+  }
+
+  /** The index one step right and down from `index`, or -1 off the grid. */
+  #step(index, right, down) {
+    const col = (index % this.width) + right;
+    const row = Math.floor(index / this.width) + down;
+    if (col < 0 || col >= this.width || row < 0 || row >= this.height) return -1;
+    return row * this.width + col;
+  }
+
+  /** `{ cell, x, y }` for a flat index. */
+  #entryAt(index) {
+    const row = Math.floor(index / this.width);
+    const col = index % this.width;
+    return { cell: this.rows[row][col], x: col - this.#colOffset, y: this.#yOfRow(row) };
   }
 }
 
