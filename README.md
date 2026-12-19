@@ -62,6 +62,10 @@ plane.filter((cell, x, y) => x === y);        // [{ cell, x: -1, y: -1 }, ...]
 plane.some((cell) => cell.visited);           // true
 plane.count((cell, x) => x > 0);              // 3
 
+// Copies and comparisons.
+const snapshot = plane.clone();               // new rows, shared cells; clone({ deep: true }) copies cells too
+plane.equals(snapshot);                       // true: same size, origin and cells
+
 // Turned and mirrored copies; the original is unchanged.
 const piece = Grid.fromString('##.\n.##');
 piece.rotate();                               // 90° clockwise; rotate(-1) is anticlockwise, rotate(2) is 180°
@@ -177,6 +181,8 @@ The result is the same for either origin. Throws a `TypeError` if a point doesn'
 | `grid.set(x, y, value, { wrap = false })` | Replaces the cell at (x, y) and returns `value`. With `wrap: true`, coordinates past an edge continue from the opposite edge, the same as `get`. Throws a `RangeError` if (x, y) is outside the grid (with `wrap`, if it isn't a pair of integers). |
 | `grid.forEach((cell, x, y, grid) => {})` | Calls the function for every cell in reading order: the top row first, left to right. `x` and `y` use the grid's origin. |
 | `for (const { cell, x, y } of grid)` | Grids are iterable: `for...of`, spread syntax, `Array.from` and destructuring give `{ cell, x, y }` for every cell in reading order. Unlike `forEach`, a `for...of` loop can stop early with `break`. |
+| `grid.clone({ deep = false })` | A copy with the same size, origin and cells, and its own rows, so `set` on one doesn't affect the other. Cells are shared by default. With `deep: true`, cells are copied with `structuredClone`, which handles plain objects, arrays, dates, maps and sets, but throws for functions and turns class instances into plain objects. For other cells, use `grid.map` with your own copy function. |
+| `grid.equals(other, compare)` | `true` if `other` is a `Grid` with the same width, height and origin and equal cells everywhere; `false` otherwise, including for things that aren't grids. Cells are compared with `===`, except that `NaN` equals `NaN`, so object cells must be the same objects. Pass `compare: (a, b, x, y) => boolean` to compare cells another way. Stops at the first difference. |
 | `grid.rotate(turns = 1)` | A new grid turned by whole quarter turns, as drawn with the top row first: `1` is 90° clockwise, `2` is 180°, `-1` is 90° anticlockwise. Odd turns swap the width and height. Throws a `RangeError` if `turns` isn't an integer. |
 | `grid.flip(direction)` | A new grid mirrored: `'horizontal'` swaps left and right, `'vertical'` turns it upside down. Throws a `RangeError` for any other direction. |
 | `grid.transpose()` | A new grid with rows and columns swapped, so the top row becomes the left column. The width and height swap. |

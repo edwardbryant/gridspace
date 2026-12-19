@@ -298,6 +298,58 @@ export class Grid {
   }
 
   /**
+   * A copy of the grid with the same size, origin and cells. The copy has its
+   * own rows, so `set` on one doesn't affect the other.
+   *
+   * By default the cells themselves are shared, which is all that's needed
+   * for numbers, strings and other values that can't be changed. If cells are
+   * objects you change in place, pass `{ deep: true }` to copy them too, using
+   * `structuredClone`. That copies plain objects, arrays, dates, maps and
+   * sets, but throws for functions, and class instances come back as plain
+   * objects. For anything else, use `map` with your own copy function.
+   *
+   * @param {{ deep?: boolean }} [options]
+   * @returns {Grid<T>}
+   */
+  clone({ deep = false } = {}) {
+    const rows = deep ? structuredClone(this.rows) : this.rows.map((row) => row.slice());
+    return Grid.fromRows(rows, { origin: this.origin });
+  }
+
+  /**
+   * Whether `other` is a grid with the same width, height and origin, and
+   * equal cells in every position.
+   *
+   * By default cells are equal if they are `===`, except that `NaN` equals
+   * `NaN`. Object cells are compared by identity, so two grids with
+   * separately made but matching objects are not equal unless you pass
+   * `compare`.
+   *
+   * @param {unknown} other
+   * @param {(a: T, b: unknown, x: number, y: number) => unknown} [compare] -
+   *   Decides whether the cells at (x, y) are equal: `a` from this grid, `b`
+   *   from `other`.
+   * @returns {boolean} `false` if `other` isn't a `Grid`.
+   */
+  equals(other, compare = sameValue) {
+    assertFunction(compare, 'equals');
+    if (!(other instanceof Grid)) return false;
+    if (other === this) return true;
+    if (
+      other.width !== this.width ||
+      other.height !== this.height ||
+      other.origin !== this.origin
+    ) {
+      return false;
+    }
+    const otherRows = other.rows;
+    return !this.#visit((cell, x, y) => {
+      const row = this.#rowOffset + y * this.#yDirection;
+      return !compare(cell, otherRows[row][x + this.#colOffset], x, y);
+    });
+  }
+
+  /**
    * A new grid turned a quarter turn at a time, as it looks when drawn with
    * the top row first. Positive `turns` go clockwise, negative ones
    * anticlockwise. An odd number of turns swaps the width and height. The
@@ -635,7 +687,7 @@ export class Grid {
     const start = this.#indexOf(x, y);
     const startCell = this.get(x, y);
     if (match === undefined) {
-      match = (cell) => cell === startCell || (cell !== cell && startCell !== startCell);
+      match = (cell) => sameValue(cell, startCell);
     } else {
       assertFunction(match, 'floodFill match option');
     }
@@ -965,6 +1017,11 @@ export function distance(a, b, metric = 'manhattan') {
  * @property {T | ((x: number, y: number) => T)} [fill=null] - A value for every
  *   cell, or a function called with each cell's grid coordinates.
  */
+
+/** `===`, except that `NaN` equals `NaN`. */
+function sameValue(a, b) {
+  return a === b || (a !== a && b !== b);
+}
 
 function assertFunction(value, method) {
   if (typeof value !== 'function') {

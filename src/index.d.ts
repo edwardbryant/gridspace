@@ -153,6 +153,19 @@ export class Grid<T> {
    */
   map<U>(callback: (cell: T, x: number, y: number, grid: Grid<T>) => U): Grid<U>;
   /**
+   * A copy with its own rows and the same size, origin and cells. Cells are
+   * shared unless `deep: true`, which copies them with `structuredClone`
+   * (functions throw; class instances become plain objects).
+   */
+  clone(options?: { deep?: boolean }): Grid<T>;
+  /**
+   * Whether `other` is a grid with the same width, height and origin and equal
+   * cells everywhere. Cells are compared with `===` (`NaN` equals `NaN`) unless
+   * `compare` is given. `false` if `other` isn't a `Grid`.
+   */
+  equals<U>(other: Grid<U>, compare?: (a: T, b: U, x: number, y: number) => unknown): boolean;
+  equals(other: unknown, compare?: (a: T, b: unknown, x: number, y: number) => unknown): boolean;
+  /**
    * A new grid turned by whole quarter turns as drawn (top row first): 1 is
    * 90° clockwise (the default), 2 is 180°, -1 is 90° anticlockwise. Odd turns
    * swap width and height. Same origin; cells aren't copied. Throws a
