@@ -298,6 +298,74 @@ export class Grid {
   }
 
   /**
+   * Set every cell, changing this grid. `value` is either the value for every
+   * cell, or a function called with each cell's coordinates and current value
+   * that returns its new value.
+   *
+   * A function is called in reading order and each cell is written before
+   * the next is worked out, so a function that reads other cells may see
+   * some already changed. To work out every cell from the old values, use
+   * `map`, which makes a new grid.
+   *
+   * @param {T | ((x: number, y: number, cell: T, grid: Grid<T>) => T)} value
+   * @returns {this} The grid, so calls can be chained.
+   *
+   * @example
+   * grid.fill('.');                         // clear the grid
+   * grid.fill((x, y, cell) => cell + 1);    // add 1 to every cell
+   */
+  fill(value) {
+    const makeCell = typeof value === 'function' ? value : () => value;
+    const rows = this.rows;
+    this.#visit((cell, x, y) => {
+      rows[this.#rowOffset + y * this.#yDirection][x + this.#colOffset] = makeCell(x, y, cell, this);
+    });
+    return this;
+  }
+
+  /**
+   * Set every cell in the rectangle with corners `from` and `to`, including
+   * both corners' rows and columns, changing this grid. The corners can be
+   * given in any order. `value` works as in `fill`.
+   *
+   * @param {{ x: number, y: number }} from - One corner; any object with `x`
+   *   and `y`, such as a result of `find`.
+   * @param {{ x: number, y: number }} to - The opposite corner.
+   * @param {T | ((x: number, y: number, cell: T, grid: Grid<T>) => T)} value
+   * @returns {this} The grid, so calls can be chained.
+   * @throws {RangeError} If either corner is outside the grid.
+   *
+   * @example
+   * // A room: walls all round, floor inside.
+   * grid
+   *   .fillRect({ x: 0, y: 0 }, { x: 6, y: 4 }, '#')
+   *   .fillRect({ x: 1, y: 1 }, { x: 5, y: 3 }, '.');
+   */
+  fillRect(from, to, value) {
+    if (from === null || typeof from !== 'object' || to === null || typeof to !== 'object') {
+      throw new TypeError('fillRect expects two corner objects with x and y');
+    }
+    this.#indexOf(from.x, from.y);
+    this.#indexOf(to.x, to.y);
+
+    const makeCell = typeof value === 'function' ? value : () => value;
+    const left = Math.min(from.x, to.x);
+    const right = Math.max(from.x, to.x);
+    const bottom = Math.min(from.y, to.y);
+    const top = Math.max(from.y, to.y);
+    // Go through rows top to bottom as drawn, matching reading order.
+    const [firstY, lastY, stepY] = this.origin === 'center' ? [top, bottom, -1] : [bottom, top, 1];
+    for (let y = firstY; stepY > 0 ? y <= lastY : y >= lastY; y += stepY) {
+      const row = this.rows[this.#rowOffset + y * this.#yDirection];
+      for (let x = left; x <= right; x++) {
+        const col = x + this.#colOffset;
+        row[col] = makeCell(x, y, row[col], this);
+      }
+    }
+    return this;
+  }
+
+  /**
    * A copy of the grid with the same size, origin and cells. The copy has its
    * own rows, so `set` on one doesn't affect the other.
    *

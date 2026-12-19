@@ -153,6 +153,22 @@ export class Grid<T> {
    */
   map<U>(callback: (cell: T, x: number, y: number, grid: Grid<T>) => U): Grid<U>;
   /**
+   * Set every cell, changing this grid, and return the grid. `value` is the
+   * value for every cell, or a function of `(x, y, cell, grid)` that returns
+   * each cell's new value. Cells are written in reading order as they go.
+   */
+  fill(value: T | ((x: number, y: number, cell: T, grid: Grid<T>) => T)): this;
+  /**
+   * Set every cell in the rectangle between corners `from` and `to`
+   * (inclusive, any order), changing this grid, and return the grid. `value`
+   * works as in `fill`. Throws a `RangeError` if a corner is outside the grid.
+   */
+  fillRect(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    value: T | ((x: number, y: number, cell: T, grid: Grid<T>) => T),
+  ): this;
+  /**
    * A copy with its own rows and the same size, origin and cells. Cells are
    * shared unless `deep: true`, which copies them with `structuredClone`
    * (functions throw; class instances become plain objects).

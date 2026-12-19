@@ -62,6 +62,12 @@ plane.filter((cell, x, y) => x === y);        // [{ cell, x: -1, y: -1 }, ...]
 plane.some((cell) => cell.visited);           // true
 plane.count((cell, x) => x > 0);              // 3
 
+// Fill the whole grid or a rectangle, changing it in place.
+const room = createGrid({ width: 7, height: 5, fill: ' ' })
+  .fillRect({ x: 0, y: 0 }, { x: 6, y: 4 }, '#')  // walls
+  .fillRect({ x: 1, y: 1 }, { x: 5, y: 3 }, '.'); // floor inside
+room.fill(' ');                               // clear it again
+
 // Copies and comparisons.
 const snapshot = plane.clone();               // new rows, shared cells; clone({ deep: true }) copies cells too
 plane.equals(snapshot);                       // true: same size, origin and cells
@@ -181,6 +187,8 @@ The result is the same for either origin. Throws a `TypeError` if a point doesn'
 | `grid.set(x, y, value, { wrap = false })` | Replaces the cell at (x, y) and returns `value`. With `wrap: true`, coordinates past an edge continue from the opposite edge, the same as `get`. Throws a `RangeError` if (x, y) is outside the grid (with `wrap`, if it isn't a pair of integers). |
 | `grid.forEach((cell, x, y, grid) => {})` | Calls the function for every cell in reading order: the top row first, left to right. `x` and `y` use the grid's origin. |
 | `for (const { cell, x, y } of grid)` | Grids are iterable: `for...of`, spread syntax, `Array.from` and destructuring give `{ cell, x, y }` for every cell in reading order. Unlike `forEach`, a `for...of` loop can stop early with `break`. |
+| `grid.fill(value)` | Sets every cell, changing the grid, and returns the grid so calls can be chained. `value` is either the value for every cell or a function `(x, y, cell, grid) => newValue`, given the cell's current value. Cells are written in reading order as the function goes, so a function that reads other cells may see some already changed; to work from the old values throughout, use `map`. |
+| `grid.fillRect(from, to, value)` | Sets every cell in the rectangle with corners `from` and `to` (any objects with `x` and `y`, in any order), including the corners' rows and columns. `value` works as in `fill`. Changes the grid and returns it. Throws a `RangeError` if a corner is outside the grid, before changing anything. |
 | `grid.clone({ deep = false })` | A copy with the same size, origin and cells, and its own rows, so `set` on one doesn't affect the other. Cells are shared by default. With `deep: true`, cells are copied with `structuredClone`, which handles plain objects, arrays, dates, maps and sets, but throws for functions and turns class instances into plain objects. For other cells, use `grid.map` with your own copy function. |
 | `grid.equals(other, compare)` | `true` if `other` is a `Grid` with the same width, height and origin and equal cells everywhere; `false` otherwise, including for things that aren't grids. Cells are compared with `===`, except that `NaN` equals `NaN`, so object cells must be the same objects. Pass `compare: (a, b, x, y) => boolean` to compare cells another way. Stops at the first difference. |
 | `grid.rotate(turns = 1)` | A new grid turned by whole quarter turns, as drawn with the top row first: `1` is 90° clockwise, `2` is 180°, `-1` is 90° anticlockwise. Odd turns swap the width and height. Throws a `RangeError` if `turns` isn't an integer. |
@@ -206,7 +214,7 @@ The result is the same for either origin. Throws a `TypeError` if a point doesn'
 | `grid.origin` | `'top-left'` or `'center'`. |
 | `grid.minX`, `grid.maxX`, `grid.minY`, `grid.maxY` | The range of valid coordinates. |
 
-A grid's properties can't be reassigned, but its cells can be changed.
+A grid's properties can't be reassigned, but its cells can be changed. `set`, `fill` and `fillRect` change a grid in place; every other method leaves it unchanged.
 
 `rotate`, `flip` and `transpose` return new grids with the same origin and leave the original unchanged. The cells themselves aren't copied, so object cells are shared between the two grids. On a centred grid with an odd width and height, the middle cell stays at (0, 0). With an even side there's no exact middle, so (0, 0) is placed by the usual rule for the new shape and may end up on a different cell.
 
