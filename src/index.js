@@ -629,6 +629,96 @@ export class Grid {
     return route.reverse();
   }
 
+  /**
+   * Every cell in the row at `y`, left to right.
+   *
+   * @param {number} y
+   * @returns {{ cell: T, x: number, y: number }[]}
+   * @throws {RangeError} If there is no row at `y`.
+   */
+  row(y) {
+    if (!Number.isInteger(y) || y < this.minY || y > this.maxY) {
+      throw new RangeError(`There is no row at y = ${y}`);
+    }
+    const entries = [];
+    for (let x = this.minX; x <= this.maxX; x++) {
+      entries.push({ cell: this.get(x, y), x, y });
+    }
+    return entries;
+  }
+
+  /**
+   * Every cell in the column at `x`, top to bottom.
+   *
+   * @param {number} x
+   * @returns {{ cell: T, x: number, y: number }[]}
+   * @throws {RangeError} If there is no column at `x`.
+   */
+  column(x) {
+    if (!Number.isInteger(x) || x < this.minX || x > this.maxX) {
+      throw new RangeError(`There is no column at x = ${x}`);
+    }
+    const entries = [];
+    for (let row = 0; row < this.height; row++) {
+      const y = this.#yOfRow(row);
+      entries.push({ cell: this.get(x, y), x, y });
+    }
+    return entries;
+  }
+
+  /**
+   * The cells on a straight line from `from` to `to`, including both ends,
+   * in order from `from`. Each step moves to a neighbouring cell, including
+   * diagonally, so lines at any angle have no gaps. Swapping the ends gives
+   * the same cells in reverse.
+   *
+   * @param {{ x: number, y: number }} from - Start; any object with `x` and
+   *   `y`, such as a result of `find`.
+   * @param {{ x: number, y: number }} to - End.
+   * @returns {{ cell: T, x: number, y: number }[]}
+   * @throws {RangeError} If `from` or `to` is outside the grid.
+   *
+   * @example
+   * // Can (0, 0) see (5, 3)?
+   * grid.line({ x: 0, y: 0 }, { x: 5, y: 3 }).slice(1, -1).every(({ cell }) => cell !== '#');
+   */
+  line(from, to) {
+    if (from === null || typeof from !== 'object' || to === null || typeof to !== 'object') {
+      throw new TypeError('line expects start and end objects with x and y');
+    }
+    this.#indexOf(from.x, from.y);
+    this.#indexOf(to.x, to.y);
+
+    // Always draw from the end with the smaller (x, y), then reverse if
+    // needed, so line(a, b) and line(b, a) pick the same cells.
+    const flip = to.x < from.x || (to.x === from.x && to.y < from.y);
+    const [a, b] = flip ? [to, from] : [from, to];
+
+    // Bresenham's line algorithm.
+    const dx = Math.abs(b.x - a.x);
+    const dy = -Math.abs(b.y - a.y);
+    const stepX = a.x < b.x ? 1 : -1;
+    const stepY = a.y < b.y ? 1 : -1;
+    let error = dx + dy;
+    let x = a.x;
+    let y = a.y;
+    const entries = [];
+    for (;;) {
+      entries.push({ cell: this.get(x, y), x, y });
+      if (x === b.x && y === b.y) break;
+      const doubled = 2 * error;
+      if (doubled >= dy) {
+        error += dy;
+        x += stepX;
+      }
+      if (doubled <= dx) {
+        error += dx;
+        y += stepY;
+      }
+    }
+    return flip ? entries.reverse() : entries;
+  }
+
   /** The flat index (row * width + col) of (x, y). Throws outside the grid. */
   #indexOf(x, y) {
     if (!this.inBounds(x, y)) {

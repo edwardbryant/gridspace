@@ -179,6 +179,16 @@ export class Grid<T> {
    * there is none. Every step counts the same; diagonal steps can't cut
    * corners. Throws a `RangeError` if either end is outside the grid.
    */
+  /** Every cell in the row at `y`, left to right. Throws a `RangeError` if there is no such row. */
+  row(y: number): CellEntry<T>[];
+  /** Every cell in the column at `x`, top to bottom. Throws a `RangeError` if there is no such column. */
+  column(x: number): CellEntry<T>[];
+  /**
+   * The cells on a straight line from `from` to `to`, including both ends, in
+   * order from `from`, with no gaps. Swapping the ends gives the same cells in
+   * reverse. Throws a `RangeError` if either end is outside the grid.
+   */
+  line(from: { x: number; y: number }, to: { x: number; y: number }): CellEntry<T>[];
   path(
     from: { x: number; y: number },
     to: { x: number; y: number },

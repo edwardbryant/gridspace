@@ -60,6 +60,11 @@ plane.filter((cell, x, y) => x === y);        // [{ cell, x: -1, y: -1 }, ...]
 plane.some((cell) => cell.visited);           // true
 plane.count((cell, x) => x > 0);              // 3
 
+// Whole rows and columns, and straight lines between cells.
+plane.row(0);                                 // the middle row, left to right
+plane.column(-1);                             // the left column, top to bottom
+plane.line({ x: -1, y: 1 }, { x: 1, y: -1 }); // the diagonal from top left to bottom right
+
 // The connected area around a cell, and the shortest route between two cells.
 const maze = Grid.fromString(`
   #######
@@ -153,6 +158,9 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | `grid.some((cell, x, y, grid) => boolean)` | `true` if the function returns a truthy value for any cell. Stops at the first match. |
 | `grid.count((cell, x, y, grid) => boolean)` | The number of cells for which the function returns a truthy value. |
 | `grid.map((cell, x, y, grid) => value)` | Returns a new `Grid` with the same size and origin, where each cell is the function's result for the matching cell. Called in reading order. The original grid is unchanged. |
+| `grid.row(y)` | Every cell in the row at `y`, as `{ cell, x, y }` objects left to right. Throws a `RangeError` if there's no such row. |
+| `grid.column(x)` | Every cell in the column at `x`, as `{ cell, x, y }` objects top to bottom. Throws a `RangeError` if there's no such column. |
+| `grid.line(from, to)` | The cells on a straight line from `from` to `to` (any objects with `x` and `y`), including both ends, in order from `from`. Uses Bresenham's algorithm, so lines at any angle have no gaps, and swapping the ends gives the same cells in reverse. Useful for line of sight: `grid.line(a, b).slice(1, -1).every(({ cell }) => cell !== '#')`. Throws a `RangeError` if either end is outside the grid. |
 | `grid.floodFill(x, y, { match, diagonals = false })` | The area connected to (x, y), like a paint bucket: the start cell and every matching cell reachable through matching cells, as `{ cell, x, y }` objects in reading order. By default a cell matches if it equals the start cell; pass `match: (cell, x, y, grid) => boolean` to choose. `diagonals: true` also joins cells that touch at a corner. Returns `[]` if the start cell doesn't match. Doesn't change the grid; to paint the area, `set` each result. Throws a `RangeError` if (x, y) is outside the grid. |
 | `grid.path(from, to, { passable, diagonals = false })` | A shortest route from `from` to `to` (any objects with `x` and `y`, such as `find` results), as `{ cell, x, y }` objects including both ends, or `undefined` if there's none. `passable: (cell, x, y, grid) => boolean` chooses which cells can be walked through (all by default); the start cell is never checked, the end cell is. Every step counts the same. With `diagonals: true`, diagonal steps are allowed but can't cut corners: both cells beside the step must be passable. Throws a `RangeError` if either end is outside the grid. |
 | `grid.render({ cell, axes = true })` | Draws the grid as a text string, one line per row with the top row first, for logging or debugging. `axes` labels columns and rows with their coordinates. `cell: (cell, x, y) => string` controls how each cell is shown; by default `null` and `undefined` show as `·`, objects as JSON and anything else with `String()`. Columns are padded to line up. |
