@@ -81,6 +81,11 @@ export class Grid<T> {
   get(x: number, y: number): T | undefined;
   /** Replace the cell at (x, y) and return the value. Throws a `RangeError` outside the grid. */
   set(x: number, y: number, value: T): T;
+  /**
+   * Loop over the grid with `for...of`, spread syntax or `Array.from`. Yields
+   * `{ cell, x, y }` for every cell in reading order.
+   */
+  [Symbol.iterator](): Generator<CellEntry<T>, void, undefined>;
   /** Call `callback` for every cell in reading order: the top row first, left to right. */
   forEach(callback: (cell: T, x: number, y: number, grid: Grid<T>) => void): void;
   /**

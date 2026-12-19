@@ -48,6 +48,12 @@ console.log(createGrid({ size: 4, origin: 'center', fill: '.' }).render());
 // -1   .  .  .  .
 // -2   .  .  .  .
 
+// Loop with for...of; break stops early.
+for (const { cell, x, y } of plane) {
+  if (cell.visited) break;
+}
+[...plane];                                   // [{ cell, x: -1, y: 1 }, ...]
+
 // Search the grid. Results come in reading order, with coordinates.
 plane.find((cell) => cell.visited);           // { cell, x: 0, y: 0 } or undefined
 plane.filter((cell, x, y) => x === y);        // [{ cell, x: -1, y: -1 }, ...]
@@ -88,6 +94,7 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | `grid.get(x, y)` | The cell at (x, y), or `undefined` if it's outside the grid. |
 | `grid.set(x, y, value)` | Replaces the cell at (x, y) and returns `value`. Throws a `RangeError` if (x, y) is outside the grid. |
 | `grid.forEach((cell, x, y, grid) => {})` | Calls the function for every cell in reading order: the top row first, left to right. `x` and `y` use the grid's origin. |
+| `for (const { cell, x, y } of grid)` | Grids are iterable: `for...of`, spread syntax, `Array.from` and destructuring give `{ cell, x, y }` for every cell in reading order. Unlike `forEach`, a `for...of` loop can stop early with `break`. |
 | `grid.find((cell, x, y, grid) => boolean)` | The first cell, in reading order, for which the function returns a truthy value, as `{ cell, x, y }`; `undefined` if none. Stops at the first match. |
 | `grid.filter((cell, x, y, grid) => boolean)` | Every cell for which the function returns a truthy value, as `{ cell, x, y }` objects in reading order. |
 | `grid.some((cell, x, y, grid) => boolean)` | `true` if the function returns a truthy value for any cell. Stops at the first match. |

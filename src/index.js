@@ -78,8 +78,7 @@ export class Grid {
      */
     this.rows = Array.from({ length: height }, (_, row) =>
       Array.from({ length: width }, (_, col) =>
-        // Centred y counts up from the bottom; written this way to avoid -0.
-        makeCell(col - this.#colOffset, origin === 'center' ? this.#rowOffset - row : row),
+        makeCell(col - this.#colOffset, this.#yOfRow(row)),
       ),
     );
 
@@ -218,16 +217,43 @@ export class Grid {
    */
   #visit(visitor) {
     const { rows, width, height } = this;
-    const center = this.origin === 'center';
     for (let row = 0; row < height; row++) {
-      // Centred y counts up from the bottom; written this way to avoid -0.
-      const y = center ? this.#rowOffset - row : row;
+      const y = this.#yOfRow(row);
       const cells = rows[row];
       for (let col = 0; col < width; col++) {
         if (visitor(cells[col], col - this.#colOffset, y) === true) return true;
       }
     }
     return false;
+  }
+
+  /** The y coordinate of a row index. */
+  #yOfRow(row) {
+    // Centred y counts up from the bottom; written this way to avoid -0.
+    return this.origin === 'center' ? this.#rowOffset - row : row;
+  }
+
+  /**
+   * Loop over the grid with `for...of`, spread syntax or `Array.from`. Yields
+   * `{ cell, x, y }` for every cell in reading order: the top row first, left
+   * to right. Each cell is read when it is reached, so changes made during
+   * the loop are seen.
+   *
+   * @returns {Generator<{ cell: T, x: number, y: number }, void, undefined>}
+   *
+   * @example
+   * for (const { cell, x, y } of grid) {
+   *   if (cell === '@') break;
+   * }
+   */
+  *[Symbol.iterator]() {
+    const { rows, width, height } = this;
+    for (let row = 0; row < height; row++) {
+      const y = this.#yOfRow(row);
+      for (let col = 0; col < width; col++) {
+        yield { cell: rows[row][col], x: col - this.#colOffset, y };
+      }
+    }
   }
 
   /**

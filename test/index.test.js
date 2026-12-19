@@ -482,6 +482,66 @@ test('search methods reject a missing predicate', () => {
   }
 });
 
+// Iterating
+
+test('for...of yields { cell, x, y } in reading order (top-left)', () => {
+  const grid = createGrid({ width: 3, height: 2, fill: (x, y) => `${x},${y}` });
+  const seen = [];
+  for (const { cell, x, y } of grid) {
+    assert.equal(cell, `${x},${y}`);
+    seen.push([x, y]);
+  }
+  assert.deepEqual(seen, [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]);
+});
+
+test('for...of uses centred coordinates, including even grids, without -0', () => {
+  const grid = createGrid({ size: 4, origin: 'center', fill: coords });
+  const seen = [];
+  for (const { cell, x, y } of grid) {
+    assert.deepEqual(cell, { x, y });
+    assert.ok(!Object.is(x, -0) && !Object.is(y, -0));
+    seen.push([x, y]);
+  }
+  assert.equal(seen.length, 16);
+  assert.deepEqual(seen[0], [-1, 1]);
+  assert.deepEqual(seen[5], [0, 0]);
+  assert.deepEqual(seen[15], [2, -2]);
+});
+
+test('for...of can stop early with break', () => {
+  let visited = 0;
+  for (const { cell } of board()) {
+    visited++;
+    if (cell === '@') break;
+  }
+  assert.equal(visited, 6);
+});
+
+test('the grid works with spread, Array.from and destructuring', () => {
+  const grid = createGrid({ size: 2, fill: 0 });
+  assert.equal([...grid].length, 4);
+  assert.deepEqual(Array.from(grid, ({ x, y }) => [x, y]), [[0, 0], [1, 0], [0, 1], [1, 1]]);
+  const [first, second] = grid;
+  assert.deepEqual(first, { cell: 0, x: 0, y: 0 });
+  assert.deepEqual(second, { cell: 0, x: 1, y: 0 });
+});
+
+test('the iterator sees cells changed during the loop', () => {
+  const grid = createGrid({ width: 3, height: 1, fill: 0 });
+  const seen = [];
+  for (const { cell, x, y } of grid) {
+    seen.push(cell);
+    if (x === 0) grid.set(2, y, 'changed');
+  }
+  assert.deepEqual(seen, [0, 0, 'changed']);
+});
+
+test('each loop gets a fresh iterator', () => {
+  const grid = createGrid({ size: 2, fill: 1 });
+  assert.equal([...grid].length, 4);
+  assert.equal([...grid].length, 4);
+});
+
 test('forEach rejects a missing callback', () => {
   assert.throws(() => createGrid({ size: 2 }).forEach(), TypeError);
 });
