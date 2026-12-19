@@ -901,6 +901,57 @@ export function coords(x, y) {
   return { x, y };
 }
 
+const METRICS = {
+  manhattan: (dx, dy) => dx + dy,
+  chebyshev: (dx, dy) => Math.max(dx, dy),
+  euclidean: (dx, dy) => Math.hypot(dx, dy),
+};
+
+/**
+ * The distance between two points, measured one of three ways:
+ *
+ * - `'manhattan'` (default): steps needed moving only up, down, left and
+ *   right. Matches `grid.path` without diagonals.
+ * - `'chebyshev'`: steps needed when diagonal moves are allowed too. Matches
+ *   `grid.path` with `diagonals: true`, and is the size of the square ring
+ *   a point is on around the other.
+ * - `'euclidean'`: the straight-line distance.
+ *
+ * The result is the same for either origin, because only the differences
+ * between coordinates are used.
+ *
+ * @param {{ x: number, y: number }} a - Any object with `x` and `y`, such as
+ *   a result of `find`.
+ * @param {{ x: number, y: number }} b
+ * @param {'manhattan' | 'chebyshev' | 'euclidean'} [metric='manhattan']
+ * @returns {number}
+ * @throws {TypeError} If `a` or `b` doesn't have finite numbers for `x` and `y`.
+ * @throws {RangeError} If `metric` isn't one of the three names.
+ *
+ * @example
+ * distance({ x: 0, y: 0 }, { x: 3, y: 4 });               // 7
+ * distance({ x: 0, y: 0 }, { x: 3, y: 4 }, 'chebyshev');  // 4
+ * distance({ x: 0, y: 0 }, { x: 3, y: 4 }, 'euclidean');  // 5
+ */
+export function distance(a, b, metric = 'manhattan') {
+  for (const point of [a, b]) {
+    if (
+      point === null ||
+      typeof point !== 'object' ||
+      !Number.isFinite(point.x) ||
+      !Number.isFinite(point.y)
+    ) {
+      throw new TypeError('distance expects two objects with finite numbers for x and y');
+    }
+  }
+  if (!Object.hasOwn(METRICS, metric)) {
+    throw new RangeError(
+      `metric must be 'manhattan', 'chebyshev' or 'euclidean', got ${metric}`,
+    );
+  }
+  return METRICS[metric](Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+}
+
 /**
  * @template T
  * @typedef {object} GridOptions

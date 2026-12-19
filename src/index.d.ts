@@ -243,3 +243,17 @@ export function createGrid<T>(options: GridOptions<T> & { fill: T }): Grid<T>;
 
 /** A fill function that gives each cell its own coordinates as `{ x, y }`. */
 export function coords(x: number, y: number): Coordinate;
+
+export type DistanceMetric = 'manhattan' | 'chebyshev' | 'euclidean';
+
+/**
+ * The distance between two points. `'manhattan'` (default) counts steps
+ * without diagonals, `'chebyshev'` counts steps with diagonals, and
+ * `'euclidean'` is the straight-line distance. Throws a `TypeError` for
+ * points without finite `x` and `y`, and a `RangeError` for an unknown metric.
+ */
+export function distance(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  metric?: DistanceMetric,
+): number;

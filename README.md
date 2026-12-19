@@ -11,7 +11,7 @@ npm install coordinate-grid-array
 ## Usage
 
 ```js
-import { createGrid, coords } from 'coordinate-grid-array';
+import { createGrid, coords, distance } from 'coordinate-grid-array';
 
 // Top-left origin: (0, 0) is the top-left cell, y increases downwards.
 const board = createGrid({ width: 3, height: 2, fill: 0 });
@@ -67,6 +67,10 @@ const piece = Grid.fromString('##.\n.##');
 piece.rotate();                               // 90° clockwise; rotate(-1) is anticlockwise, rotate(2) is 180°
 piece.flip('horizontal');                     // left and right swapped; 'vertical' turns it upside down
 piece.transpose();                            // rows become columns
+
+// How far apart two cells are.
+distance({ x: -1, y: 1 }, { x: 1, y: -1 });                // 4 steps without diagonals
+distance({ x: -1, y: 1 }, { x: 1, y: -1 }, 'chebyshev');   // 2 steps with diagonals
 
 // Whole rows and columns, and straight lines between cells.
 plane.row(0);                                 // the middle row, left to right
@@ -152,6 +156,18 @@ Because blank edge lines and shared indentation are removed, a top or bottom row
 ### `coords(x, y)`
 
 A ready-made fill function that gives each cell its own coordinates as `{ x, y }`.
+
+### `distance(a, b, metric = 'manhattan')`
+
+The distance between two points, given as any objects with `x` and `y` (such as `find` results). There are three ways to measure it:
+
+| `metric` | Measures | From (0, 0) to (3, 4) |
+|---|---|---|
+| `'manhattan'` (default) | Steps moving only up, down, left and right. Matches `grid.path` without diagonals. | `7` |
+| `'chebyshev'` | Steps when diagonal moves are allowed too. Matches `grid.path` with `diagonals: true`. | `4` |
+| `'euclidean'` | The straight-line distance. | `5` |
+
+The result is the same for either origin. Throws a `TypeError` if a point doesn't have finite numbers for `x` and `y`, and a `RangeError` for an unknown metric.
 
 ### `Grid`
 
