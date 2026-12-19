@@ -13,7 +13,10 @@ const ALL_OFFSETS = [
  *
  * With `origin: 'top-left'`, (0, 0) is the top-left cell, x increases to the
  * right and y increases downwards. With `origin: 'center'`, (0, 0) is the
- * middle cell, x increases to the right and y increases upwards.
+ * middle cell, x increases to the right and y increases upwards. When the
+ * width or height is even there is no exact middle, so (0, 0) goes in the
+ * column or row just before it: in a 4 x 4 grid it is the second cell of the
+ * second row.
  *
  * Create grids with `createGrid`.
  *
@@ -39,14 +42,16 @@ export class Grid {
     this.origin = origin;
 
     if (origin === 'center') {
-      const halfWidth = (width - 1) / 2;
-      const halfHeight = (height - 1) / 2;
-      this.minX = -halfWidth;
-      this.maxX = halfWidth;
-      this.minY = -halfHeight;
-      this.maxY = halfHeight;
-      this.#colOffset = halfWidth;
-      this.#rowOffset = halfHeight;
+      // Index of the middle column and row; for an even size, the one just
+      // before the middle.
+      const centerCol = Math.floor((width - 1) / 2);
+      const centerRow = Math.floor((height - 1) / 2);
+      this.minX = 0 - centerCol; // `0 -` avoids -0 for a 1- or 2-wide grid.
+      this.maxX = width - 1 - centerCol;
+      this.minY = centerRow - (height - 1);
+      this.maxY = centerRow;
+      this.#colOffset = centerCol;
+      this.#rowOffset = centerRow;
       this.#yDirection = -1;
     } else {
       this.minX = 0;
@@ -212,7 +217,8 @@ export function coords(x, y) {
  * @property {number} [width] - Number of columns.
  * @property {number} [height] - Number of rows. Defaults to `width`.
  * @property {'top-left' | 'center'} [origin='top-left'] - Where (0, 0) is. A
- *   centred grid needs an odd width and height so that it has a middle cell.
+ *   centred grid with an even width or height puts (0, 0) just before the
+ *   middle, e.g. the second cell of the second row of a 4 x 4 grid.
  * @property {T | ((x: number, y: number) => T)} [fill=null] - A value for every
  *   cell, or a function called with each cell's grid coordinates.
  */
@@ -243,12 +249,6 @@ function resolveOptions(options) {
 
   if (!ORIGINS.includes(origin)) {
     throw new RangeError(`origin must be 'top-left' or 'center', got ${origin}`);
-  }
-
-  if (origin === 'center' && (width % 2 === 0 || height % 2 === 0)) {
-    throw new RangeError(
-      `A centred grid needs an odd width and height, got ${width} x ${height}`,
-    );
   }
 
   return { width, height, origin };

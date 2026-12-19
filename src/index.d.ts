@@ -14,8 +14,9 @@ export interface Neighbour<T> {
 interface BaseGridOptions {
   /**
    * Where (0, 0) is. `'top-left'` (default): y increases downwards.
-   * `'center'`: (0, 0) is the middle cell and y increases upwards; the width
-   * and height must be odd.
+   * `'center'`: (0, 0) is the middle cell and y increases upwards. With an
+   * even width or height, (0, 0) is just before the middle, e.g. the second
+   * cell of the second row of a 4 x 4 grid.
    */
   origin?: Origin;
 }

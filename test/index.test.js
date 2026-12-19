@@ -93,9 +93,51 @@ test('createGrid rejects an unknown origin', () => {
   assert.throws(() => createGrid({ size: 3, origin: 'centre' }), RangeError);
 });
 
-test('centred grids need an odd width and height', () => {
-  assert.throws(() => createGrid({ size: 4, origin: 'center' }), RangeError);
-  assert.throws(() => createGrid({ width: 3, height: 2, origin: 'center' }), RangeError);
+test('an even centred grid puts (0, 0) just before the middle', () => {
+  const grid = createGrid({ size: 4, origin: 'center', fill: coords });
+  assert.deepEqual(grid.rows[1][1], { x: 0, y: 0 });
+  assert.deepEqual([grid.minX, grid.maxX, grid.minY, grid.maxY], [-1, 2, -2, 1]);
+  assert.deepEqual(grid.rows.map((row) => row.map(({ x, y }) => `${x},${y}`)), [
+    ['-1,1', '0,1', '1,1', '2,1'],
+    ['-1,0', '0,0', '1,0', '2,0'],
+    ['-1,-1', '0,-1', '1,-1', '2,-1'],
+    ['-1,-2', '0,-2', '1,-2', '2,-2'],
+  ]);
+});
+
+test('centred grids can mix odd and even sides', () => {
+  const grid = createGrid({ width: 3, height: 2, origin: 'center', fill: coords });
+  assert.deepEqual([grid.minX, grid.maxX, grid.minY, grid.maxY], [-1, 1, -1, 0]);
+  assert.deepEqual(grid.rows[0][1], { x: 0, y: 0 });
+
+  const wide = createGrid({ width: 6, height: 5, origin: 'center', fill: coords });
+  assert.deepEqual([wide.minX, wide.maxX, wide.minY, wide.maxY], [-2, 3, -2, 2]);
+  assert.deepEqual(wide.rows[2][2], { x: 0, y: 0 });
+});
+
+test('set, forEach and neighbours work on an even centred grid', () => {
+  const grid = createGrid({ size: 4, origin: 'center', fill: 0 });
+  grid.set(0, 0, 'origin');
+  grid.set(2, -2, 'bottom right');
+  assert.equal(grid.rows[1][1], 'origin');
+  assert.equal(grid.rows[3][3], 'bottom right');
+
+  const visited = [];
+  grid.forEach((_, x, y) => visited.push([x, y]));
+  assert.equal(visited.length, 16);
+  assert.deepEqual(visited[0], [-1, 1]);
+  assert.deepEqual(visited[5], [0, 0]);
+  assert.deepEqual(visited[15], [2, -2]);
+
+  const around = grid.neighbours(2, -2).map(({ x, y }) => [x, y]);
+  assert.deepEqual(around, [[1, -1], [2, -1], [1, -2]]);
+});
+
+test('a 2x2 centred grid has (0, 0) at the top left and no -0 bounds', () => {
+  const grid = createGrid({ size: 2, origin: 'center', fill: coords });
+  assert.deepEqual(grid.rows[0][0], { x: 0, y: 0 });
+  assert.deepEqual([grid.minX, grid.maxX, grid.minY, grid.maxY], [0, 1, -1, 0]);
+  assert.ok(!Object.is(grid.minX, -0));
   assert.doesNotThrow(() => createGrid({ size: 1, origin: 'center' }));
 });
 
@@ -108,9 +150,14 @@ test('grid properties cannot be reassigned', () => {
 
 // Reading and writing cells
 
-for (const origin of ['top-left', 'center']) {
-  test(`get finds every cell by its coordinates (${origin})`, () => {
-    const grid = createGrid({ width: 5, height: 3, origin, fill: coords });
+for (const [origin, width, height] of [
+  ['top-left', 5, 3],
+  ['center', 5, 3],
+  ['center', 4, 4],
+  ['center', 6, 3],
+]) {
+  test(`get finds every cell by its coordinates (${origin} ${width}x${height})`, () => {
+    const grid = createGrid({ width, height, origin, fill: coords });
     for (let x = grid.minX; x <= grid.maxX; x++) {
       for (let y = grid.minY; y <= grid.maxY; y++) {
         assert.deepEqual(grid.get(x, y), { x, y });
@@ -118,8 +165,8 @@ for (const origin of ['top-left', 'center']) {
     }
   });
 
-  test(`get and inBounds reject coordinates outside the grid (${origin})`, () => {
-    const grid = createGrid({ width: 5, height: 3, origin, fill: coords });
+  test(`get and inBounds reject coordinates outside the grid (${origin} ${width}x${height})`, () => {
+    const grid = createGrid({ width, height, origin, fill: coords });
     const outside = [
       [grid.minX - 1, 0],
       [grid.maxX + 1, 0],
