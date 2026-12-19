@@ -73,6 +73,11 @@ export class Grid<T> {
   /** Call `callback` for every cell in reading order: the top row first, left to right. */
   forEach(callback: (cell: T, x: number, y: number, grid: Grid<T>) => void): void;
   /**
+   * A new grid of the same size and origin, where each cell is `callback`'s
+   * result for the matching cell of this grid. This grid is not changed.
+   */
+  map<U>(callback: (cell: T, x: number, y: number, grid: Grid<T>) => U): Grid<U>;
+  /**
    * The cells next to (x, y) that are inside the grid, in reading order. All 8
    * by default; pass `{ diagonals: false }` for only the 4 orthogonal ones.
    * Throws a `RangeError` if (x, y) is outside the grid.

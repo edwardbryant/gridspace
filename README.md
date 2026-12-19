@@ -36,6 +36,10 @@ plane.forEach((cell, x, y) => {
   console.log(x, y, cell);
 });
 
+// Make a new grid from this one; the original is unchanged.
+const distances = plane.map((cell, x, y) => Math.abs(x) + Math.abs(y));
+distances.get(1, 1);                          // 2
+
 // The cells around (0, 0): all 8 by default, or 4 without diagonals.
 plane.neighbours(0, 0);                       // [{ cell, x: -1, y: 1 }, { cell, x: 0, y: 1 }, ...]
 plane.neighbours(0, 0, { diagonals: false }); // above, left, right, below
@@ -70,6 +74,7 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | `grid.get(x, y)` | The cell at (x, y), or `undefined` if it's outside the grid. |
 | `grid.set(x, y, value)` | Replaces the cell at (x, y) and returns `value`. Throws a `RangeError` if (x, y) is outside the grid. |
 | `grid.forEach((cell, x, y, grid) => {})` | Calls the function for every cell in reading order: the top row first, left to right. `x` and `y` use the grid's origin. |
+| `grid.map((cell, x, y, grid) => value)` | Returns a new `Grid` with the same size and origin, where each cell is the function's result for the matching cell. Called in reading order. The original grid is unchanged. |
 | `grid.neighbours(x, y, { diagonals = true })` | The cells next to (x, y) that are inside the grid, as `{ cell, x, y }` objects in reading order: the row above first, left to right. All 8 by default; with `diagonals: false`, only the 4 above, left, right and below. Edge and corner cells have fewer. Throws a `RangeError` if (x, y) is outside the grid. |
 | `grid.inBounds(x, y)` | Whether (x, y) is a cell in the grid. Coordinates must be integers. |
 | `grid.rows` | The cells as a plain array of arrays, read as `rows[row][col]` with row 0 at the top. Change cells freely, but don't add or remove rows or columns. |

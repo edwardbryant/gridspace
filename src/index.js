@@ -154,6 +154,28 @@ export class Grid {
   }
 
   /**
+   * Create a new grid of the same size and origin, where each cell is the
+   * result of calling `callback` on the matching cell of this grid. This grid
+   * is not changed.
+   *
+   * @template U
+   * @param {(cell: T, x: number, y: number, grid: Grid<T>) => U} callback -
+   *   Called with each cell, its coordinates and this grid, in reading order.
+   * @returns {Grid<U>}
+   */
+  map(callback) {
+    if (typeof callback !== 'function') {
+      throw new TypeError('map expects a callback function');
+    }
+    return new Grid({
+      width: this.width,
+      height: this.height,
+      origin: this.origin,
+      fill: (x, y) => callback(this.get(x, y), x, y, this),
+    });
+  }
+
+  /**
    * Get the cells next to (x, y) that are inside the grid, in reading order:
    * the row above first, left to right. Cells on an edge or corner have fewer
    * neighbours.

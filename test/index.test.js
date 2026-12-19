@@ -321,6 +321,76 @@ test('neighbours throws for coordinates outside the grid', () => {
   }
 });
 
+test('map returns a new grid of callback results with the same shape', () => {
+  const grid = createGrid({ size: 3, origin: 'center', fill: 0 });
+  const distances = grid.map((cell, x, y) => cell + Math.abs(x) + Math.abs(y));
+  assert.ok(distances instanceof Grid);
+  assert.notEqual(distances, grid);
+  assert.deepEqual(
+    [distances.width, distances.height, distances.origin],
+    [3, 3, 'center'],
+  );
+  assert.deepEqual(distances.rows, [
+    [2, 1, 2],
+    [1, 0, 1],
+    [2, 1, 2],
+  ]);
+  assert.equal(distances.get(1, 1), 2);
+});
+
+test('map calls back in reading order with cell, x, y and the source grid', () => {
+  const grid = createGrid({ width: 3, height: 2, fill: coords });
+  const calls = [];
+  grid.map((cell, x, y, source) => {
+    assert.deepEqual(cell, { x, y });
+    assert.equal(source, grid);
+    calls.push([x, y]);
+  });
+  assert.deepEqual(calls, [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]);
+});
+
+test('map leaves the original grid unchanged', () => {
+  const grid = createGrid({ size: 4, origin: 'center', fill: 1 });
+  const doubled = grid.map((cell) => cell * 2);
+  doubled.set(0, 0, 99);
+  assert.deepEqual(grid.rows, createGrid({ size: 4, origin: 'center', fill: 1 }).rows);
+  assert.equal(doubled.rows[1][1], 99);
+  assert.equal(doubled.rows[0][0], 2);
+});
+
+test('map keeps coordinates on even centred grids', () => {
+  const grid = createGrid({ width: 4, height: 2, origin: 'center', fill: coords });
+  const labels = grid.map((_, x, y) => `${x},${y}`);
+  assert.deepEqual(labels.rows, [
+    ['-1,0', '0,0', '1,0', '2,0'],
+    ['-1,-1', '0,-1', '1,-1', '2,-1'],
+  ]);
+  assert.equal(labels.get(2, -1), '2,-1');
+});
+
+test('map can compute a new generation from neighbours', () => {
+  // A vertical blinker in Game of Life becomes horizontal.
+  const alive = new Set(['0,1', '0,0', '0,-1']);
+  const grid = createGrid({ size: 5, origin: 'center', fill: (x, y) => alive.has(`${x},${y}`) });
+  const next = grid.map((isAlive, x, y, g) => {
+    const count = g.neighbours(x, y).filter((n) => n.cell).length;
+    return count === 3 || (isAlive && count === 2);
+  });
+  const live = [];
+  next.forEach((isAlive, x, y) => isAlive && live.push([x, y]));
+  assert.deepEqual(live, [[-1, 0], [0, 0], [1, 0]]);
+});
+
+test('map can return functions as cell values', () => {
+  const fn = () => 'hi';
+  const grid = createGrid({ size: 1 }).map(() => fn);
+  assert.equal(grid.get(0, 0), fn);
+});
+
+test('map rejects a missing callback', () => {
+  assert.throws(() => createGrid({ size: 2 }).map(), TypeError);
+});
+
 test('forEach rejects a missing callback', () => {
   assert.throws(() => createGrid({ size: 2 }).forEach(), TypeError);
 });
