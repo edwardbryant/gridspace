@@ -29,6 +29,7 @@ plane.rows;
 
 plane.get(1, 1);              // { x: 1, y: 1 } (top right)
 plane.get(5, 0);              // undefined (outside the grid)
+plane.get(2, 0, { wrap: true });  // { x: -1, y: 0 }: past the right edge, wraps to the left
 plane.get(0, 0).visited = true;
 
 // Visit every cell with its coordinates, top row first.
@@ -149,7 +150,7 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 
 | Member | Description |
 |---|---|
-| `grid.get(x, y)` | The cell at (x, y), or `undefined` if it's outside the grid. |
+| `grid.get(x, y, { wrap = false })` | The cell at (x, y), or `undefined` if it's outside the grid. With `wrap: true`, coordinates past an edge continue from the opposite edge, like a torus, so any integer (x, y) gives a cell. |
 | `grid.set(x, y, value)` | Replaces the cell at (x, y) and returns `value`. Throws a `RangeError` if (x, y) is outside the grid. |
 | `grid.forEach((cell, x, y, grid) => {})` | Calls the function for every cell in reading order: the top row first, left to right. `x` and `y` use the grid's origin. |
 | `for (const { cell, x, y } of grid)` | Grids are iterable: `for...of`, spread syntax, `Array.from` and destructuring give `{ cell, x, y }` for every cell in reading order. Unlike `forEach`, a `for...of` loop can stop early with `break`. |
@@ -166,7 +167,7 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | `grid.render({ cell, axes = true })` | Draws the grid as a text string, one line per row with the top row first, for logging or debugging. `axes` labels columns and rows with their coordinates. `cell: (cell, x, y) => string` controls how each cell is shown; by default `null` and `undefined` show as `·`, objects as JSON and anything else with `String()`. Columns are padded to line up. |
 | `grid.toJSON()` | The grid as plain data: `{ width, height, origin, rows }`, with the rows copied. Used by `JSON.stringify(grid)`. Restore with `Grid.fromRows(data.rows, { origin: data.origin })`. |
 | `grid.toString()` | The same as `grid.render()` with default options. Called automatically when a grid is turned into a string. |
-| `grid.neighbours(x, y, { diagonals = true })` | The cells next to (x, y) that are inside the grid, as `{ cell, x, y }` objects in reading order: the row above first, left to right. All 8 by default; with `diagonals: false`, only the 4 above, left, right and below. Edge and corner cells have fewer. Throws a `RangeError` if (x, y) is outside the grid. |
+| `grid.neighbours(x, y, { diagonals = true, wrap = false })` | The cells next to (x, y), as `{ cell, x, y }` objects with the row above first, left to right. All 8 by default; with `diagonals: false`, only the 4 above, left, right and below. Without `wrap`, edge and corner cells have fewer. With `wrap: true`, edges join the opposite edges so every cell has the full set; the coordinates returned are the wrapped ones inside the grid, and (x, y) may be any integers. On grids 1 or 2 cells wide or high, each neighbour appears once and (x, y) itself is left out. Throws a `RangeError` if (x, y) is outside the grid (with `wrap`, if it isn't a pair of integers). |
 | `grid.inBounds(x, y)` | Whether (x, y) is a cell in the grid. Coordinates must be integers. |
 | `grid.rows` | The cells as a plain array of arrays, read as `rows[row][col]` with row 0 at the top. Change cells freely, but don't add or remove rows or columns. |
 | `grid.width`, `grid.height` | The grid's size. |

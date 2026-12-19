@@ -111,8 +111,11 @@ export class Grid<T> {
 
   /** Whether (x, y) is a cell in this grid. */
   inBounds(x: number, y: number): boolean;
-  /** Get the cell at (x, y), or `undefined` if it is outside the grid. */
-  get(x: number, y: number): T | undefined;
+  /**
+   * Get the cell at (x, y), or `undefined` if it is outside the grid. With
+   * `wrap: true`, coordinates past an edge continue from the opposite edge.
+   */
+  get(x: number, y: number, options?: { wrap?: boolean }): T | undefined;
   /** Replace the cell at (x, y) and return the value. Throws a `RangeError` outside the grid. */
   set(x: number, y: number, value: T): T;
   /**
@@ -154,11 +157,19 @@ export class Grid<T> {
   /** The grid drawn as text with the default `render()` options. */
   toString(): string;
   /**
-   * The cells next to (x, y) that are inside the grid, in reading order. All 8
-   * by default; pass `{ diagonals: false }` for only the 4 orthogonal ones.
-   * Throws a `RangeError` if (x, y) is outside the grid.
+   * The cells next to (x, y), the row above first. All 8 by default; pass
+   * `{ diagonals: false }` for only the 4 orthogonal ones. Without `wrap`, only
+   * cells inside the grid are included. With `wrap: true`, edges join the
+   * opposite edges, the returned coordinates are wrapped into the grid, each
+   * cell appears once and (x, y) itself is never included. Throws a
+   * `RangeError` if (x, y) is outside the grid (with `wrap`, if it isn't a
+   * pair of integers).
    */
-  neighbours(x: number, y: number, options?: { diagonals?: boolean }): Neighbour<T>[];
+  neighbours(
+    x: number,
+    y: number,
+    options?: { diagonals?: boolean; wrap?: boolean },
+  ): Neighbour<T>[];
   /**
    * The area connected to (x, y): the start cell plus every matching cell
    * reachable through matching cells, in reading order. By default cells match

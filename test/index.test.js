@@ -1079,3 +1079,108 @@ test('line rejects ends outside the grid', () => {
   assert.throws(() => grid.line({ x: 0, y: 0.5 }, { x: 1, y: 0 }), RangeError);
   assert.throws(() => grid.line(null, { x: 1, y: 0 }), TypeError);
 });
+
+// Wrapping around the edges
+
+test('get with wrap continues from the opposite edge (top-left)', () => {
+  const grid = createGrid({ width: 4, height: 3, fill: coords });
+  assert.deepEqual(grid.get(4, 0, { wrap: true }), { x: 0, y: 0 });
+  assert.deepEqual(grid.get(-1, 0, { wrap: true }), { x: 3, y: 0 });
+  assert.deepEqual(grid.get(0, -1, { wrap: true }), { x: 0, y: 2 });
+  assert.deepEqual(grid.get(0, 3, { wrap: true }), { x: 0, y: 0 });
+  assert.deepEqual(grid.get(-9, 10, { wrap: true }), { x: 3, y: 1 });
+  assert.deepEqual(grid.get(2, 1, { wrap: true }), { x: 2, y: 1 });
+});
+
+test('get with wrap works on centred grids, including even ones', () => {
+  const grid = createGrid({ size: 4, origin: 'center', fill: coords });
+  // x runs -1..2, y runs -2..1.
+  assert.deepEqual(grid.get(3, 0, { wrap: true }), { x: -1, y: 0 });
+  assert.deepEqual(grid.get(-2, 0, { wrap: true }), { x: 2, y: 0 });
+  assert.deepEqual(grid.get(0, 2, { wrap: true }), { x: 0, y: -2 });
+  assert.deepEqual(grid.get(0, -3, { wrap: true }), { x: 0, y: 1 });
+  for (let x = -10; x <= 10; x++) {
+    for (let y = -10; y <= 10; y++) {
+      const cell = grid.get(x, y, { wrap: true });
+      assert.ok(grid.inBounds(cell.x, cell.y));
+      assert.equal((((cell.x - x) % 4) + 4) % 4, 0);
+      assert.equal((((cell.y - y) % 4) + 4) % 4, 0);
+    }
+  }
+});
+
+test('get without wrap still returns undefined outside the grid', () => {
+  const grid = createGrid({ size: 3, fill: 1 });
+  assert.equal(grid.get(3, 0), undefined);
+  assert.equal(grid.get(3, 0, {}), undefined);
+  assert.equal(grid.get(3, 0, { wrap: false }), undefined);
+});
+
+test('get with wrap returns undefined for non-integer coordinates', () => {
+  const grid = createGrid({ size: 3, fill: 1 });
+  for (const [x, y] of [[0.5, 0], [NaN, 0], [Infinity, 0], ['1', 0]]) {
+    assert.equal(grid.get(x, y, { wrap: true }), undefined, `(${x}, ${y})`);
+  }
+});
+
+test('neighbours with wrap gives corner cells the full set', () => {
+  const grid = createGrid({ width: 4, height: 3, fill: coords });
+  assert.deepEqual(xy(grid.neighbours(0, 0, { wrap: true })), [
+    [3, 2], [0, 2], [1, 2],
+    [3, 0], [1, 0],
+    [3, 1], [0, 1], [1, 1],
+  ]);
+  assert.deepEqual(xy(grid.neighbours(3, 2, { wrap: true, diagonals: false })), [
+    [3, 1], [2, 2], [0, 2], [3, 0],
+  ]);
+  for (const { cell, x, y } of grid.neighbours(0, 0, { wrap: true })) {
+    assert.deepEqual(cell, { x, y });
+  }
+});
+
+test('neighbours with wrap matches neighbours without it away from the edges', () => {
+  const grid = createGrid({ size: 5, origin: 'center', fill: coords });
+  assert.deepEqual(grid.neighbours(0, 0, { wrap: true }), grid.neighbours(0, 0));
+});
+
+test('neighbours with wrap works on centred grids', () => {
+  const grid = createGrid({ size: 3, origin: 'center', fill: coords });
+  assert.deepEqual(xy(grid.neighbours(1, 1, { wrap: true, diagonals: false })), [
+    [1, -1], [0, 1], [-1, 1], [1, 0],
+  ]);
+});
+
+test('neighbours with wrap accepts any integer start and wraps it', () => {
+  const grid = createGrid({ size: 3 });
+  assert.deepEqual(grid.neighbours(3, 3, { wrap: true }), grid.neighbours(0, 0, { wrap: true }));
+  assert.throws(() => grid.neighbours(0.5, 0, { wrap: true }), RangeError);
+  assert.throws(() => grid.neighbours(3, 3), RangeError);
+});
+
+test('neighbours with wrap lists each cell once and never the cell itself', () => {
+  const twoByTwo = createGrid({ size: 2, fill: coords });
+  assert.deepEqual(xy(twoByTwo.neighbours(0, 0, { wrap: true })), [[1, 1], [0, 1], [1, 0]]);
+  const strip = createGrid({ width: 3, height: 1 });
+  assert.deepEqual(xy(strip.neighbours(0, 0, { wrap: true })), [[2, 0], [1, 0]]);
+  assert.deepEqual(createGrid({ size: 1 }).neighbours(0, 0, { wrap: true }), []);
+});
+
+test('a glider on a wrapped Game of Life board comes back after 4 x size steps', () => {
+  const start = Grid.fromString(`
+    .#....
+    ..#...
+    ###...
+    ......
+    ......
+    ......
+  `).map((cell) => cell === '#');
+  const step = (grid) =>
+    grid.map((alive, x, y, g) => {
+      const count = g.neighbours(x, y, { wrap: true }).filter((n) => n.cell).length;
+      return count === 3 || (alive && count === 2);
+    });
+  let grid = start;
+  for (let i = 0; i < 24; i++) grid = step(grid);
+  assert.deepEqual(grid.rows, start.rows);
+  assert.equal(step(start).count((alive) => alive), 5);
+});

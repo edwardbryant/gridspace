@@ -109,10 +109,20 @@ export class Grid {
    *
    * @param {number} x
    * @param {number} y
-   * @returns {T | undefined} The cell, or `undefined` if (x, y) is outside the grid.
+   * @param {{ wrap?: boolean }} [options] - With `wrap: true`, coordinates
+   *   past an edge continue from the opposite edge, so any integer (x, y)
+   *   gives a cell.
+   * @returns {T | undefined} The cell, or `undefined` if (x, y) is outside the
+   *   grid (or, with `wrap`, isn't a pair of integers).
    */
-  get(x, y) {
-    if (!this.inBounds(x, y)) return undefined;
+  get(x, y, options) {
+    if (options !== undefined && options.wrap) {
+      if (!Number.isInteger(x) || !Number.isInteger(y)) return undefined;
+      x = this.#wrapX(x);
+      y = this.#wrapY(y);
+    } else if (!this.inBounds(x, y)) {
+      return undefined;
+    }
     return this.rows[this.#rowOffset + y * this.#yDirection][x + this.#colOffset];
   }
 
@@ -449,32 +459,66 @@ export class Grid {
   }
 
   /**
-   * Get the cells next to (x, y) that are inside the grid, in reading order:
-   * the row above first, left to right. Cells on an edge or corner have fewer
-   * neighbours.
+   * Get the cells next to (x, y), in order of position: the row above first,
+   * left to right.
+   *
+   * Without `wrap`, only cells inside the grid are included, so cells on an
+   * edge or corner have fewer neighbours. With `wrap: true`, the grid's edges
+   * join up with the opposite edges, like a torus, so every cell has the full
+   * set; the returned coordinates are the wrapped ones inside the grid. On a
+   * grid only 1 or 2 cells wide or high, where wrapping reaches the same cell
+   * from more than one side, each cell is included once and (x, y) itself is
+   * left out.
    *
    * @param {number} x
    * @param {number} y
-   * @param {{ diagonals?: boolean }} [options] - Set `diagonals: false` for
-   *   only the 4 cells above, below, left and right. Defaults to all 8.
+   * @param {{ diagonals?: boolean, wrap?: boolean }} [options] - Set
+   *   `diagonals: false` for only the 4 cells above, below, left and right
+   *   (defaults to all 8). Set `wrap: true` to wrap around the edges; (x, y)
+   *   itself may then be any integers.
    * @returns {{ cell: T, x: number, y: number }[]}
-   * @throws {RangeError} If (x, y) is outside the grid.
+   * @throws {RangeError} If (x, y) is outside the grid, or with `wrap` isn't
+   *   a pair of integers.
    */
-  neighbours(x, y, { diagonals = true } = {}) {
-    if (!this.inBounds(x, y)) {
+  neighbours(x, y, { diagonals = true, wrap = false } = {}) {
+    if (wrap) {
+      if (!Number.isInteger(x) || !Number.isInteger(y)) {
+        throw new RangeError(`(${x}, ${y}) is not a pair of integers`);
+      }
+      x = this.#wrapX(x);
+      y = this.#wrapY(y);
+    } else if (!this.inBounds(x, y)) {
       throw new RangeError(`(${x}, ${y}) is outside the grid`);
     }
     const center = this.origin === 'center';
     const result = [];
+    const seen = wrap ? new Set([`${x},${y}`]) : undefined;
     for (const [right, down] of diagonals ? ALL_OFFSETS : ORTHOGONAL_OFFSETS) {
-      const nx = x + right;
+      let nx = x + right;
       // Centred y increases upwards. `0 - down` avoids -0.
-      const ny = y + (center ? 0 - down : down);
-      if (this.inBounds(nx, ny)) {
-        result.push({ cell: this.get(nx, ny), x: nx, y: ny });
+      let ny = y + (center ? 0 - down : down);
+      if (wrap) {
+        nx = this.#wrapX(nx);
+        ny = this.#wrapY(ny);
+        const key = `${nx},${ny}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+      } else if (!this.inBounds(nx, ny)) {
+        continue;
       }
+      result.push({ cell: this.get(nx, ny), x: nx, y: ny });
     }
     return result;
+  }
+
+  /** Wrap an integer x into the grid's x range. */
+  #wrapX(x) {
+    return this.minX + ((((x - this.minX) % this.width) + this.width) % this.width);
+  }
+
+  /** Wrap an integer y into the grid's y range. */
+  #wrapY(y) {
+    return this.minY + ((((y - this.minY) % this.height) + this.height) % this.height);
   }
 
   /**
