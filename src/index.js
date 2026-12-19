@@ -1,5 +1,13 @@
 const ORIGINS = ['top-left', 'center'];
 
+// Neighbour offsets as [columns right, rows down], in reading order.
+const ORTHOGONAL_OFFSETS = [[0, -1], [-1, 0], [1, 0], [0, 1]];
+const ALL_OFFSETS = [
+  [-1, -1], [0, -1], [1, -1],
+  [-1, 0], [1, 0],
+  [-1, 1], [0, 1], [1, 1],
+];
+
 /**
  * A 2D grid of cells, stored as an array of rows.
  *
@@ -138,6 +146,35 @@ export class Grid {
         callback(cells[col], col - this.#colOffset, y, this);
       }
     }
+  }
+
+  /**
+   * Get the cells next to (x, y) that are inside the grid, in reading order:
+   * the row above first, left to right. Cells on an edge or corner have fewer
+   * neighbours.
+   *
+   * @param {number} x
+   * @param {number} y
+   * @param {{ diagonals?: boolean }} [options] - Set `diagonals: false` for
+   *   only the 4 cells above, below, left and right. Defaults to all 8.
+   * @returns {{ cell: T, x: number, y: number }[]}
+   * @throws {RangeError} If (x, y) is outside the grid.
+   */
+  neighbours(x, y, { diagonals = true } = {}) {
+    if (!this.inBounds(x, y)) {
+      throw new RangeError(`(${x}, ${y}) is outside the grid`);
+    }
+    const center = this.origin === 'center';
+    const result = [];
+    for (const [right, down] of diagonals ? ALL_OFFSETS : ORTHOGONAL_OFFSETS) {
+      const nx = x + right;
+      // Centred y increases upwards. `0 - down` avoids -0.
+      const ny = y + (center ? 0 - down : down);
+      if (this.inBounds(nx, ny)) {
+        result.push({ cell: this.get(nx, ny), x: nx, y: ny });
+      }
+    }
+    return result;
   }
 }
 

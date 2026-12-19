@@ -209,6 +209,71 @@ test('forEach sees cells changed by set, and can set cells itself', () => {
   ]);
 });
 
+const at = (list) => list.map(({ x, y }) => [x, y]);
+
+test('neighbours returns all 8 surrounding cells in reading order (top-left)', () => {
+  const grid = createGrid({ size: 3, fill: coords });
+  const result = grid.neighbours(1, 1);
+  assert.deepEqual(at(result), [
+    [0, 0], [1, 0], [2, 0],
+    [0, 1], [2, 1],
+    [0, 2], [1, 2], [2, 2],
+  ]);
+  for (const { cell, x, y } of result) assert.deepEqual(cell, { x, y });
+});
+
+test('neighbours uses centred coordinates with y increasing upwards', () => {
+  const grid = createGrid({ size: 3, origin: 'center', fill: coords });
+  const result = grid.neighbours(0, 0);
+  assert.deepEqual(at(result), [
+    [-1, 1], [0, 1], [1, 1],
+    [-1, 0], [1, 0],
+    [-1, -1], [0, -1], [1, -1],
+  ]);
+  for (const { cell, x, y } of result) {
+    assert.deepEqual(cell, { x, y });
+    assert.ok(!Object.is(y, -0), 'no -0');
+  }
+});
+
+test('neighbours with diagonals: false returns up, left, right, down', () => {
+  assert.deepEqual(at(createGrid({ size: 3 }).neighbours(1, 1, { diagonals: false })), [
+    [1, 0], [0, 1], [2, 1], [1, 2],
+  ]);
+  assert.deepEqual(
+    at(createGrid({ size: 3, origin: 'center' }).neighbours(0, 0, { diagonals: false })),
+    [[0, 1], [-1, 0], [1, 0], [0, -1]],
+  );
+});
+
+test('neighbours leaves out cells beyond edges and corners', () => {
+  const grid = createGrid({ width: 4, height: 3, origin: 'top-left' });
+  assert.deepEqual(at(grid.neighbours(0, 0)), [[1, 0], [0, 1], [1, 1]]);
+  assert.deepEqual(at(grid.neighbours(3, 2, { diagonals: false })), [[3, 1], [2, 2]]);
+  assert.deepEqual(at(grid.neighbours(1, 0)), [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]]);
+
+  const centred = createGrid({ size: 3, origin: 'center' });
+  assert.deepEqual(at(centred.neighbours(1, 1)), [[0, 1], [0, 0], [1, 0]]);
+  assert.deepEqual(at(centred.neighbours(-1, -1)), [[-1, 0], [0, 0], [0, -1]]);
+});
+
+test('a 1x1 grid has no neighbours', () => {
+  assert.deepEqual(createGrid({ size: 1 }).neighbours(0, 0), []);
+});
+
+test('neighbours reflects the current cell values', () => {
+  const grid = createGrid({ size: 3, fill: 0 });
+  grid.set(0, 0, 'changed');
+  assert.equal(grid.neighbours(1, 1)[0].cell, 'changed');
+});
+
+test('neighbours throws for coordinates outside the grid', () => {
+  const grid = createGrid({ size: 3, origin: 'center' });
+  for (const [x, y] of [[2, 0], [0, -2], [0.5, 0]]) {
+    assert.throws(() => grid.neighbours(x, y), RangeError, `(${x}, ${y})`);
+  }
+});
+
 test('forEach rejects a missing callback', () => {
   assert.throws(() => createGrid({ size: 2 }).forEach(), TypeError);
 });

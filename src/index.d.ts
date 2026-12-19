@@ -5,6 +5,12 @@ export interface Coordinate {
   y: number;
 }
 
+export interface Neighbour<T> {
+  cell: T;
+  x: number;
+  y: number;
+}
+
 interface BaseGridOptions {
   /**
    * Where (0, 0) is. `'top-left'` (default): y increases downwards.
@@ -65,6 +71,12 @@ export class Grid<T> {
   set(x: number, y: number, value: T): T;
   /** Call `callback` for every cell in reading order: the top row first, left to right. */
   forEach(callback: (cell: T, x: number, y: number, grid: Grid<T>) => void): void;
+  /**
+   * The cells next to (x, y) that are inside the grid, in reading order. All 8
+   * by default; pass `{ diagonals: false }` for only the 4 orthogonal ones.
+   * Throws a `RangeError` if (x, y) is outside the grid.
+   */
+  neighbours(x: number, y: number, options?: { diagonals?: boolean }): Neighbour<T>[];
 }
 
 /** Create a grid. Cells default to `null`. */
