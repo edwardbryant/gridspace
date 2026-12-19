@@ -230,6 +230,16 @@ export class Grid {
   }
 
   /**
+   * The grid drawn as text with the default `render()` options, so that
+   * `String(grid)` and `${grid}` in template strings show the grid.
+   *
+   * @returns {string}
+   */
+  toString() {
+    return this.render();
+  }
+
+  /**
    * Shows the rendered grid when the grid is passed to `console.log` in Node.
    *
    * @returns {string}

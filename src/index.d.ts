@@ -91,6 +91,8 @@ export class Grid<T> {
    * In Node, `console.log(grid)` shows this too.
    */
   render(options?: RenderOptions<T>): string;
+  /** The grid drawn as text with the default `render()` options. */
+  toString(): string;
   /**
    * The cells next to (x, y) that are inside the grid, in reading order. All 8
    * by default; pass `{ diagonals: false }` for only the 4 orthogonal ones.

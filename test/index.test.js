@@ -472,6 +472,17 @@ test('render rejects a cell option that is not a function', () => {
   assert.throws(() => createGrid({ size: 2 }).render({ cell: 'x' }), TypeError);
 });
 
+test('toString and string conversion show the rendered grid', () => {
+  const grid = createGrid({ size: 3, origin: 'center', fill: '.' });
+  grid.set(0, 0, '@');
+  const drawing = grid.render();
+  assert.equal(grid.toString(), drawing);
+  assert.equal(String(grid), drawing);
+  assert.equal(`${grid}`, drawing);
+  assert.equal('Board:\n' + grid, `Board:\n${drawing}`);
+  assert.match(drawing, /@/);
+});
+
 test('console.log shows the rendered grid in Node', () => {
   const grid = createGrid({ size: 3, origin: 'center', fill: '.' });
   assert.equal(inspect(grid), `Grid 3 x 3, origin center\n${grid.render()}`);
