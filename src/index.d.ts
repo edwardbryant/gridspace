@@ -36,6 +36,13 @@ interface WidthHeightOptions extends BaseGridOptions {
   height?: number;
 }
 
+export interface RenderOptions<T> {
+  /** Turns a cell into the text to show. */
+  cell?: (cell: T, x: number, y: number) => string;
+  /** Label columns and rows with their coordinates. Defaults to `true`. */
+  axes?: boolean;
+}
+
 export type GridOptions<T> = (SizeOptions | WidthHeightOptions) & {
   /** A value for every cell, or a function called with each cell's grid coordinates. */
   fill?: T | ((x: number, y: number) => T);
@@ -77,6 +84,13 @@ export class Grid<T> {
    * result for the matching cell of this grid. This grid is not changed.
    */
   map<U>(callback: (cell: T, x: number, y: number, grid: Grid<T>) => U): Grid<U>;
+  /**
+   * Draw the grid as text, one line per row with the top row first. By default
+   * rows and columns are labelled with their coordinates, and cells show as
+   * `·` for `null`/`undefined`, JSON for objects and `String()` otherwise.
+   * In Node, `console.log(grid)` shows this too.
+   */
+  render(options?: RenderOptions<T>): string;
   /**
    * The cells next to (x, y) that are inside the grid, in reading order. All 8
    * by default; pass `{ diagonals: false }` for only the 4 orthogonal ones.

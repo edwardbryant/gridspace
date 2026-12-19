@@ -1,5 +1,9 @@
 const ORIGINS = ['top-left', 'center'];
 
+// Node's console.log and util.inspect call this method if an object has it.
+// Browsers ignore it.
+const INSPECT = Symbol.for('nodejs.util.inspect.custom');
+
 // Neighbour offsets as [columns right, rows down], in reading order.
 const ORTHOGONAL_OFFSETS = [[0, -1], [-1, 0], [1, 0], [0, 1]];
 const ALL_OFFSETS = [
@@ -176,6 +180,65 @@ export class Grid {
   }
 
   /**
+   * Draw the grid as text, one line per row, with the top row first.
+   *
+   * @param {object} [options]
+   * @param {(cell: T, x: number, y: number) => string} [options.cell] - Turns a
+   *   cell into the text to show. By default `null` and `undefined` show as
+   *   `·`, objects as JSON and anything else with `String()`.
+   * @param {boolean} [options.axes=true] - Label the columns with their x
+   *   coordinates and the rows with their y coordinates.
+   * @returns {string}
+   *
+   * @example
+   * createGrid({ size: 3, origin: 'center', fill: '.' }).render();
+   * //     -1 0 1
+   * //   1  . . .
+   * //   0  . . .
+   * //  -1  . . .
+   */
+  render({ cell = defaultCellText, axes = true } = {}) {
+    if (typeof cell !== 'function') {
+      throw new TypeError('render expects cell to be a function');
+    }
+
+    const lines = [];
+    this.forEach((value, x, y) => {
+      if (x === this.minX) lines.push({ y, cells: [] });
+      lines[lines.length - 1].cells.push(String(cell(value, x, y)));
+    });
+
+    const xLabels = [];
+    for (let x = this.minX; x <= this.maxX; x++) xLabels.push(String(x));
+
+    let cellWidth = 1;
+    for (const { cells } of lines) {
+      for (const text of cells) cellWidth = Math.max(cellWidth, text.length);
+    }
+    if (axes) {
+      for (const label of xLabels) cellWidth = Math.max(cellWidth, label.length);
+    }
+    const row = (texts) => texts.map((text) => text.padStart(cellWidth)).join(' ');
+
+    if (!axes) return lines.map(({ cells }) => row(cells)).join('\n');
+
+    const yWidth = Math.max(...lines.map(({ y }) => String(y).length));
+    return [
+      `${' '.repeat(yWidth)}  ${row(xLabels)}`,
+      ...lines.map(({ y, cells }) => `${String(y).padStart(yWidth)}  ${row(cells)}`),
+    ].join('\n');
+  }
+
+  /**
+   * Shows the rendered grid when the grid is passed to `console.log` in Node.
+   *
+   * @returns {string}
+   */
+  [INSPECT]() {
+    return `Grid ${this.width} x ${this.height}, origin ${this.origin}\n${this.render()}`;
+  }
+
+  /**
    * Get the cells next to (x, y) that are inside the grid, in reading order:
    * the row above first, left to right. Cells on an edge or corner have fewer
    * neighbours.
@@ -244,6 +307,18 @@ export function coords(x, y) {
  * @property {T | ((x: number, y: number) => T)} [fill=null] - A value for every
  *   cell, or a function called with each cell's grid coordinates.
  */
+
+function defaultCellText(value) {
+  if (value === null || value === undefined) return '·';
+  if (typeof value === 'object') {
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }
+  return String(value);
+}
 
 function resolveOptions(options) {
   if (options === null || typeof options !== 'object') {
