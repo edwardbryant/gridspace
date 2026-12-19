@@ -1184,3 +1184,50 @@ test('a glider on a wrapped Game of Life board comes back after 4 x size steps',
   assert.deepEqual(grid.rows, start.rows);
   assert.equal(step(start).count((alive) => alive), 5);
 });
+
+test('set with wrap writes to the wrapped cell (top-left)', () => {
+  const grid = createGrid({ width: 4, height: 3, fill: '.' });
+  assert.equal(grid.set(-1, 0, 'a', { wrap: true }), 'a');
+  grid.set(0, 3, 'b', { wrap: true });
+  grid.set(9, -4, 'c', { wrap: true });
+  assert.deepEqual(grid.rows, [
+    ['b', '.', '.', 'a'],
+    ['.', '.', '.', '.'],
+    ['.', 'c', '.', '.'],
+  ]);
+});
+
+test('set with wrap works on centred grids, including even ones', () => {
+  const grid = createGrid({ size: 4, origin: 'center', fill: 0 });
+  // x runs -1..2, y runs -2..1.
+  grid.set(3, 0, 'left', { wrap: true });
+  grid.set(0, 2, 'bottom', { wrap: true });
+  assert.equal(grid.get(-1, 0), 'left');
+  assert.equal(grid.get(0, -2), 'bottom');
+});
+
+test('set and get with wrap agree for any integer coordinates', () => {
+  const grid = createGrid({ width: 3, height: 5, origin: 'center', fill: 0 });
+  for (let x = -7; x <= 7; x++) {
+    for (let y = -7; y <= 7; y++) {
+      const value = `${x},${y}`;
+      grid.set(x, y, value, { wrap: true });
+      assert.equal(grid.get(x, y, { wrap: true }), value);
+    }
+  }
+});
+
+test('set without wrap still throws outside the grid', () => {
+  const grid = createGrid({ size: 3, fill: 0 });
+  assert.throws(() => grid.set(3, 0, 1), RangeError);
+  assert.throws(() => grid.set(3, 0, 1, {}), RangeError);
+  assert.throws(() => grid.set(3, 0, 1, { wrap: false }), RangeError);
+});
+
+test('set with wrap rejects non-integer coordinates and leaves the grid unchanged', () => {
+  const grid = createGrid({ size: 3, fill: 0 });
+  for (const [x, y] of [[0.5, 0], [NaN, 0], [Infinity, 0], ['1', 0]]) {
+    assert.throws(() => grid.set(x, y, 1, { wrap: true }), RangeError, `(${x}, ${y})`);
+  }
+  assert.equal(grid.count((cell) => cell !== 0), 0);
+});

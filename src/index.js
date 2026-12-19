@@ -132,11 +132,21 @@ export class Grid {
    * @param {number} x
    * @param {number} y
    * @param {T} value
+   * @param {{ wrap?: boolean }} [options] - With `wrap: true`, coordinates
+   *   past an edge continue from the opposite edge, so any integer (x, y)
+   *   sets a cell.
    * @returns {T} The value that was set.
-   * @throws {RangeError} If (x, y) is outside the grid.
+   * @throws {RangeError} If (x, y) is outside the grid (or, with `wrap`,
+   *   isn't a pair of integers).
    */
-  set(x, y, value) {
-    if (!this.inBounds(x, y)) {
+  set(x, y, value, options) {
+    if (options !== undefined && options.wrap) {
+      if (!Number.isInteger(x) || !Number.isInteger(y)) {
+        throw new RangeError(`(${x}, ${y}) is not a pair of integers`);
+      }
+      x = this.#wrapX(x);
+      y = this.#wrapY(y);
+    } else if (!this.inBounds(x, y)) {
       throw new RangeError(`(${x}, ${y}) is outside the grid`);
     }
     this.rows[this.#rowOffset + y * this.#yDirection][x + this.#colOffset] = value;

@@ -116,8 +116,13 @@ export class Grid<T> {
    * `wrap: true`, coordinates past an edge continue from the opposite edge.
    */
   get(x: number, y: number, options?: { wrap?: boolean }): T | undefined;
-  /** Replace the cell at (x, y) and return the value. Throws a `RangeError` outside the grid. */
-  set(x: number, y: number, value: T): T;
+  /**
+   * Replace the cell at (x, y) and return the value. With `wrap: true`,
+   * coordinates past an edge continue from the opposite edge. Throws a
+   * `RangeError` outside the grid (with `wrap`, if (x, y) isn't a pair of
+   * integers).
+   */
+  set(x: number, y: number, value: T, options?: { wrap?: boolean }): T;
   /**
    * Loop over the grid with `for...of`, spread syntax or `Array.from`. Yields
    * `{ cell, x, y }` for every cell in reading order.

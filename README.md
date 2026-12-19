@@ -30,6 +30,7 @@ plane.rows;
 plane.get(1, 1);              // { x: 1, y: 1 } (top right)
 plane.get(5, 0);              // undefined (outside the grid)
 plane.get(2, 0, { wrap: true });  // { x: -1, y: 0 }: past the right edge, wraps to the left
+plane.set(2, 0, 'wrapped', { wrap: true });   // sets the cell at (-1, 0)
 plane.get(0, 0).visited = true;
 
 // Visit every cell with its coordinates, top row first.
@@ -151,7 +152,7 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | Member | Description |
 |---|---|
 | `grid.get(x, y, { wrap = false })` | The cell at (x, y), or `undefined` if it's outside the grid. With `wrap: true`, coordinates past an edge continue from the opposite edge, like a torus, so any integer (x, y) gives a cell. |
-| `grid.set(x, y, value)` | Replaces the cell at (x, y) and returns `value`. Throws a `RangeError` if (x, y) is outside the grid. |
+| `grid.set(x, y, value, { wrap = false })` | Replaces the cell at (x, y) and returns `value`. With `wrap: true`, coordinates past an edge continue from the opposite edge, the same as `get`. Throws a `RangeError` if (x, y) is outside the grid (with `wrap`, if it isn't a pair of integers). |
 | `grid.forEach((cell, x, y, grid) => {})` | Calls the function for every cell in reading order: the top row first, left to right. `x` and `y` use the grid's origin. |
 | `for (const { cell, x, y } of grid)` | Grids are iterable: `for...of`, spread syntax, `Array.from` and destructuring give `{ cell, x, y }` for every cell in reading order. Unlike `forEach`, a `for...of` loop can stop early with `break`. |
 | `grid.find((cell, x, y, grid) => boolean)` | The first cell, in reading order, for which the function returns a truthy value, as `{ cell, x, y }`; `undefined` if none. Stops at the first match. |
