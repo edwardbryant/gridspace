@@ -62,6 +62,12 @@ plane.filter((cell, x, y) => x === y);        // [{ cell, x: -1, y: -1 }, ...]
 plane.some((cell) => cell.visited);           // true
 plane.count((cell, x) => x > 0);              // 3
 
+// Turned and mirrored copies; the original is unchanged.
+const piece = Grid.fromString('##.\n.##');
+piece.rotate();                               // 90° clockwise; rotate(-1) is anticlockwise, rotate(2) is 180°
+piece.flip('horizontal');                     // left and right swapped; 'vertical' turns it upside down
+piece.transpose();                            // rows become columns
+
 // Whole rows and columns, and straight lines between cells.
 plane.row(0);                                 // the middle row, left to right
 plane.column(-1);                             // the left column, top to bottom
@@ -155,6 +161,9 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | `grid.set(x, y, value, { wrap = false })` | Replaces the cell at (x, y) and returns `value`. With `wrap: true`, coordinates past an edge continue from the opposite edge, the same as `get`. Throws a `RangeError` if (x, y) is outside the grid (with `wrap`, if it isn't a pair of integers). |
 | `grid.forEach((cell, x, y, grid) => {})` | Calls the function for every cell in reading order: the top row first, left to right. `x` and `y` use the grid's origin. |
 | `for (const { cell, x, y } of grid)` | Grids are iterable: `for...of`, spread syntax, `Array.from` and destructuring give `{ cell, x, y }` for every cell in reading order. Unlike `forEach`, a `for...of` loop can stop early with `break`. |
+| `grid.rotate(turns = 1)` | A new grid turned by whole quarter turns, as drawn with the top row first: `1` is 90° clockwise, `2` is 180°, `-1` is 90° anticlockwise. Odd turns swap the width and height. Throws a `RangeError` if `turns` isn't an integer. |
+| `grid.flip(direction)` | A new grid mirrored: `'horizontal'` swaps left and right, `'vertical'` turns it upside down. Throws a `RangeError` for any other direction. |
+| `grid.transpose()` | A new grid with rows and columns swapped, so the top row becomes the left column. The width and height swap. |
 | `grid.find((cell, x, y, grid) => boolean)` | The first cell, in reading order, for which the function returns a truthy value, as `{ cell, x, y }`; `undefined` if none. Stops at the first match. |
 | `grid.filter((cell, x, y, grid) => boolean)` | Every cell for which the function returns a truthy value, as `{ cell, x, y }` objects in reading order. |
 | `grid.some((cell, x, y, grid) => boolean)` | `true` if the function returns a truthy value for any cell. Stops at the first match. |
@@ -176,6 +185,8 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | `grid.minX`, `grid.maxX`, `grid.minY`, `grid.maxY` | The range of valid coordinates. |
 
 A grid's properties can't be reassigned, but its cells can be changed.
+
+`rotate`, `flip` and `transpose` return new grids with the same origin and leave the original unchanged. The cells themselves aren't copied, so object cells are shared between the two grids. On a centred grid with an odd width and height, the middle cell stays at (0, 0). With an even side there's no exact middle, so (0, 0) is placed by the usual rule for the new shape and may end up on a different cell.
 
 In Node, `console.log(grid)` prints the size, origin and `grid.render()` output instead of the object's internals.
 

@@ -298,6 +298,84 @@ export class Grid {
   }
 
   /**
+   * A new grid turned a quarter turn at a time, as it looks when drawn with
+   * the top row first. Positive `turns` go clockwise, negative ones
+   * anticlockwise. An odd number of turns swaps the width and height. The
+   * new grid has the same origin; the cells themselves aren't copied.
+   *
+   * On a centred grid with an odd width and height the middle cell stays at
+   * (0, 0). With an even side there is no exact middle, so (0, 0) is placed
+   * by the usual rule for the new shape and may be a different cell.
+   *
+   * @param {number} [turns=1] - Whole quarter turns; 1 is 90° clockwise, 2 is
+   *   180°, -1 is 90° anticlockwise.
+   * @returns {Grid<T>}
+   * @throws {RangeError} If `turns` isn't an integer.
+   */
+  rotate(turns = 1) {
+    if (!Number.isInteger(turns)) {
+      throw new RangeError(`turns must be an integer, got ${turns}`);
+    }
+    const { rows, width, height } = this;
+    let result;
+    switch (((turns % 4) + 4) % 4) {
+      case 0:
+        result = rows.map((row) => row.slice());
+        break;
+      case 1: // Clockwise: the left column, read bottom to top, becomes the top row.
+        result = Array.from({ length: width }, (_, col) =>
+          Array.from({ length: height }, (_, row) => rows[height - 1 - row][col]),
+        );
+        break;
+      case 2:
+        result = rows.map((row) => row.slice().reverse()).reverse();
+        break;
+      default: // Anticlockwise: the right column, read top to bottom, becomes the top row.
+        result = Array.from({ length: width }, (_, col) =>
+          Array.from({ length: height }, (_, row) => rows[row][width - 1 - col]),
+        );
+    }
+    return Grid.fromRows(result, { origin: this.origin });
+  }
+
+  /**
+   * A new grid mirrored. `'horizontal'` swaps left and right; `'vertical'`
+   * turns it upside down. The new grid has the same size and origin; the
+   * cells themselves aren't copied.
+   *
+   * @param {'horizontal' | 'vertical'} direction
+   * @returns {Grid<T>}
+   * @throws {RangeError} If `direction` isn't `'horizontal'` or `'vertical'`.
+   */
+  flip(direction) {
+    let result;
+    if (direction === 'horizontal') {
+      result = this.rows.map((row) => row.slice().reverse());
+    } else if (direction === 'vertical') {
+      result = this.rows.map((row) => row.slice()).reverse();
+    } else {
+      throw new RangeError(`direction must be 'horizontal' or 'vertical', got ${direction}`);
+    }
+    return Grid.fromRows(result, { origin: this.origin });
+  }
+
+  /**
+   * A new grid with rows and columns swapped, as if mirrored along the
+   * diagonal from the top-left corner: the top row becomes the left column.
+   * The width and height swap; the origin stays the same and the cells
+   * themselves aren't copied.
+   *
+   * @returns {Grid<T>}
+   */
+  transpose() {
+    const { rows, width, height } = this;
+    const result = Array.from({ length: width }, (_, col) =>
+      Array.from({ length: height }, (_, row) => rows[row][col]),
+    );
+    return Grid.fromRows(result, { origin: this.origin });
+  }
+
+  /**
    * Draw the grid as text, one line per row, with the top row first.
    *
    * @param {object} [options]

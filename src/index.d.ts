@@ -153,6 +153,23 @@ export class Grid<T> {
    */
   map<U>(callback: (cell: T, x: number, y: number, grid: Grid<T>) => U): Grid<U>;
   /**
+   * A new grid turned by whole quarter turns as drawn (top row first): 1 is
+   * 90° clockwise (the default), 2 is 180°, -1 is 90° anticlockwise. Odd turns
+   * swap width and height. Same origin; cells aren't copied. Throws a
+   * `RangeError` if `turns` isn't an integer.
+   */
+  rotate(turns?: number): Grid<T>;
+  /**
+   * A new grid mirrored: `'horizontal'` swaps left and right, `'vertical'`
+   * turns it upside down. Same size and origin; cells aren't copied.
+   */
+  flip(direction: 'horizontal' | 'vertical'): Grid<T>;
+  /**
+   * A new grid with rows and columns swapped (the top row becomes the left
+   * column). Width and height swap; same origin; cells aren't copied.
+   */
+  transpose(): Grid<T>;
+  /**
    * Draw the grid as text, one line per row with the top row first. By default
    * rows and columns are labelled with their coordinates, and cells show as
    * `·` for `null`/`undefined`, JSON for objects and `String()` otherwise.
