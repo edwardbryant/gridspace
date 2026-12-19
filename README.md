@@ -31,12 +31,10 @@ plane.get(1, 1);              // { x: 1, y: 1 } (top right)
 plane.get(5, 0);              // undefined (outside the grid)
 plane.get(0, 0).visited = true;
 
-// Loop over every cell by its coordinates, whatever the origin.
-for (let y = plane.maxY; y >= plane.minY; y--) {
-  for (let x = plane.minX; x <= plane.maxX; x++) {
-    plane.get(x, y);
-  }
-}
+// Visit every cell with its coordinates, top row first.
+plane.forEach((cell, x, y) => {
+  console.log(x, y, cell);
+});
 ```
 
 ## API
@@ -67,6 +65,7 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 |---|---|
 | `grid.get(x, y)` | The cell at (x, y), or `undefined` if it's outside the grid. |
 | `grid.set(x, y, value)` | Replaces the cell at (x, y) and returns `value`. Throws a `RangeError` if (x, y) is outside the grid. |
+| `grid.forEach((cell, x, y, grid) => {})` | Calls the function for every cell in reading order: the top row first, left to right. `x` and `y` use the grid's origin. |
 | `grid.inBounds(x, y)` | Whether (x, y) is a cell in the grid. Coordinates must be integers. |
 | `grid.rows` | The cells as a plain array of arrays, read as `rows[row][col]` with row 0 at the top. Change cells freely, but don't add or remove rows or columns. |
 | `grid.width`, `grid.height` | The grid's size. |

@@ -115,6 +115,30 @@ export class Grid {
     this.rows[this.#rowOffset + y * this.#yDirection][x + this.#colOffset] = value;
     return value;
   }
+
+  /**
+   * Call `callback` once for every cell, in reading order: the top row first,
+   * left to right.
+   *
+   * @param {(cell: T, x: number, y: number, grid: Grid<T>) => void} callback -
+   *   Called with each cell, its coordinates and the grid.
+   * @returns {void}
+   */
+  forEach(callback) {
+    if (typeof callback !== 'function') {
+      throw new TypeError('forEach expects a callback function');
+    }
+    const { rows, width, height } = this;
+    const center = this.origin === 'center';
+    for (let row = 0; row < height; row++) {
+      // Centred y counts up from the bottom; written this way to avoid -0.
+      const y = center ? this.#rowOffset - row : row;
+      const cells = rows[row];
+      for (let col = 0; col < width; col++) {
+        callback(cells[col], col - this.#colOffset, y, this);
+      }
+    }
+  }
 }
 
 /**

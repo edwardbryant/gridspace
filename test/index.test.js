@@ -166,6 +166,53 @@ test('set throws outside the grid and leaves it unchanged', () => {
   assert.deepEqual(grid.rows, createGrid({ size: 3, origin: 'center', fill: 0 }).rows);
 });
 
+test('forEach visits every cell in reading order (top-left)', () => {
+  const grid = createGrid({ width: 3, height: 2, fill: (x, y) => `${x},${y}` });
+  const visited = [];
+  grid.forEach((cell, x, y, g) => {
+    assert.equal(cell, `${x},${y}`);
+    assert.equal(g, grid);
+    visited.push([x, y]);
+  });
+  assert.deepEqual(visited, [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]);
+});
+
+test('forEach visits every cell in reading order (center)', () => {
+  const grid = createGrid({ width: 3, height: 3, origin: 'center', fill: coords });
+  const visited = [];
+  grid.forEach((cell, x, y) => {
+    assert.deepEqual(cell, { x, y });
+    assert.ok(!Object.is(y, -0) && !Object.is(x, -0));
+    visited.push([x, y]);
+  });
+  assert.deepEqual(visited, [
+    [-1, 1], [0, 1], [1, 1],
+    [-1, 0], [0, 0], [1, 0],
+    [-1, -1], [0, -1], [1, -1],
+  ]);
+});
+
+test('forEach sees cells changed by set, and can set cells itself', () => {
+  const grid = createGrid({ size: 3, origin: 'center', fill: 0 });
+  grid.set(0, 0, 5);
+  let total = 0;
+  grid.forEach((cell) => {
+    total += cell;
+  });
+  assert.equal(total, 5);
+
+  grid.forEach((_, x, y, g) => g.set(x, y, x + y));
+  assert.deepEqual(grid.rows, [
+    [0, 1, 2],
+    [-1, 0, 1],
+    [-2, -1, 0],
+  ]);
+});
+
+test('forEach rejects a missing callback', () => {
+  assert.throws(() => createGrid({ size: 2 }).forEach(), TypeError);
+});
+
 test('cells from get can be modified in place', () => {
   const grid = createGrid({ size: 3, origin: 'center', fill: coords });
   grid.get(0, 0).visited = true;

@@ -63,6 +63,8 @@ export class Grid<T> {
   get(x: number, y: number): T | undefined;
   /** Replace the cell at (x, y) and return the value. Throws a `RangeError` outside the grid. */
   set(x: number, y: number, value: T): T;
+  /** Call `callback` for every cell in reading order: the top row first, left to right. */
+  forEach(callback: (cell: T, x: number, y: number, grid: Grid<T>) => void): void;
 }
 
 /** Create a grid. Cells default to `null`. */
