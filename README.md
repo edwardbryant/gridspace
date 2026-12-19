@@ -48,6 +48,12 @@ console.log(createGrid({ size: 4, origin: 'center', fill: '.' }).render());
 // -1   .  .  .  .
 // -2   .  .  .  .
 
+// Search the grid. Results come in reading order, with coordinates.
+plane.find((cell) => cell.visited);           // { cell, x: 0, y: 0 } or undefined
+plane.filter((cell, x, y) => x === y);        // [{ cell, x: -1, y: -1 }, ...]
+plane.some((cell) => cell.visited);           // true
+plane.count((cell, x) => x > 0);              // 3
+
 // The cells around (0, 0): all 8 by default, or 4 without diagonals.
 plane.neighbours(0, 0);                       // [{ cell, x: -1, y: 1 }, { cell, x: 0, y: 1 }, ...]
 plane.neighbours(0, 0, { diagonals: false }); // above, left, right, below
@@ -82,6 +88,10 @@ A ready-made fill function that gives each cell its own coordinates as `{ x, y }
 | `grid.get(x, y)` | The cell at (x, y), or `undefined` if it's outside the grid. |
 | `grid.set(x, y, value)` | Replaces the cell at (x, y) and returns `value`. Throws a `RangeError` if (x, y) is outside the grid. |
 | `grid.forEach((cell, x, y, grid) => {})` | Calls the function for every cell in reading order: the top row first, left to right. `x` and `y` use the grid's origin. |
+| `grid.find((cell, x, y, grid) => boolean)` | The first cell, in reading order, for which the function returns a truthy value, as `{ cell, x, y }`; `undefined` if none. Stops at the first match. |
+| `grid.filter((cell, x, y, grid) => boolean)` | Every cell for which the function returns a truthy value, as `{ cell, x, y }` objects in reading order. |
+| `grid.some((cell, x, y, grid) => boolean)` | `true` if the function returns a truthy value for any cell. Stops at the first match. |
+| `grid.count((cell, x, y, grid) => boolean)` | The number of cells for which the function returns a truthy value. |
 | `grid.map((cell, x, y, grid) => value)` | Returns a new `Grid` with the same size and origin, where each cell is the function's result for the matching cell. Called in reading order. The original grid is unchanged. |
 | `grid.render({ cell, axes = true })` | Draws the grid as a text string, one line per row with the top row first, for logging or debugging. `axes` labels columns and rows with their coordinates. `cell: (cell, x, y) => string` controls how each cell is shown; by default `null` and `undefined` show as `·`, objects as JSON and anything else with `String()`. Columns are padded to line up. |
 | `grid.toString()` | The same as `grid.render()` with default options. Called automatically when a grid is turned into a string. |

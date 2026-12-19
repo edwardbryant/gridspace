@@ -5,11 +5,15 @@ export interface Coordinate {
   y: number;
 }
 
-export interface Neighbour<T> {
+/** A cell together with its coordinates. */
+export interface CellEntry<T> {
   cell: T;
   x: number;
   y: number;
 }
+
+/** A neighbouring cell together with its coordinates. */
+export type Neighbour<T> = CellEntry<T>;
 
 interface BaseGridOptions {
   /**
@@ -79,6 +83,23 @@ export class Grid<T> {
   set(x: number, y: number, value: T): T;
   /** Call `callback` for every cell in reading order: the top row first, left to right. */
   forEach(callback: (cell: T, x: number, y: number, grid: Grid<T>) => void): void;
+  /**
+   * The first cell, in reading order, for which `predicate` returns a truthy
+   * value, with its coordinates; `undefined` if none. Stops at the first match.
+   */
+  find<S extends T>(
+    predicate: (cell: T, x: number, y: number, grid: Grid<T>) => cell is S,
+  ): CellEntry<S> | undefined;
+  find(predicate: (cell: T, x: number, y: number, grid: Grid<T>) => unknown): CellEntry<T> | undefined;
+  /** Every cell for which `predicate` returns a truthy value, with its coordinates, in reading order. */
+  filter<S extends T>(
+    predicate: (cell: T, x: number, y: number, grid: Grid<T>) => cell is S,
+  ): CellEntry<S>[];
+  filter(predicate: (cell: T, x: number, y: number, grid: Grid<T>) => unknown): CellEntry<T>[];
+  /** Whether `predicate` returns a truthy value for any cell. Stops at the first match. */
+  some(predicate: (cell: T, x: number, y: number, grid: Grid<T>) => unknown): boolean;
+  /** The number of cells for which `predicate` returns a truthy value. */
+  count(predicate: (cell: T, x: number, y: number, grid: Grid<T>) => unknown): number;
   /**
    * A new grid of the same size and origin, where each cell is `callback`'s
    * result for the matching cell of this grid. This grid is not changed.

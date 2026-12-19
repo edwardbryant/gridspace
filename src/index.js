@@ -142,9 +142,81 @@ export class Grid {
    * @returns {void}
    */
   forEach(callback) {
-    if (typeof callback !== 'function') {
-      throw new TypeError('forEach expects a callback function');
-    }
+    assertFunction(callback, 'forEach');
+    this.#visit((cell, x, y) => {
+      callback(cell, x, y, this);
+    });
+  }
+
+  /**
+   * Find the first cell, in reading order, for which `predicate` returns a
+   * truthy value. Stops searching as soon as one is found.
+   *
+   * @param {(cell: T, x: number, y: number, grid: Grid<T>) => unknown} predicate
+   * @returns {{ cell: T, x: number, y: number } | undefined} The cell and its
+   *   coordinates, or `undefined` if no cell matches.
+   */
+  find(predicate) {
+    assertFunction(predicate, 'find');
+    let found;
+    this.#visit((cell, x, y) => {
+      if (predicate(cell, x, y, this)) {
+        found = { cell, x, y };
+        return true;
+      }
+      return false;
+    });
+    return found;
+  }
+
+  /**
+   * Find every cell for which `predicate` returns a truthy value.
+   *
+   * @param {(cell: T, x: number, y: number, grid: Grid<T>) => unknown} predicate
+   * @returns {{ cell: T, x: number, y: number }[]} The matching cells and their
+   *   coordinates, in reading order.
+   */
+  filter(predicate) {
+    assertFunction(predicate, 'filter');
+    const matches = [];
+    this.#visit((cell, x, y) => {
+      if (predicate(cell, x, y, this)) matches.push({ cell, x, y });
+    });
+    return matches;
+  }
+
+  /**
+   * Whether `predicate` returns a truthy value for at least one cell. Stops
+   * checking as soon as one does.
+   *
+   * @param {(cell: T, x: number, y: number, grid: Grid<T>) => unknown} predicate
+   * @returns {boolean}
+   */
+  some(predicate) {
+    assertFunction(predicate, 'some');
+    return this.#visit((cell, x, y) => Boolean(predicate(cell, x, y, this)));
+  }
+
+  /**
+   * Count the cells for which `predicate` returns a truthy value.
+   *
+   * @param {(cell: T, x: number, y: number, grid: Grid<T>) => unknown} predicate
+   * @returns {number}
+   */
+  count(predicate) {
+    assertFunction(predicate, 'count');
+    let total = 0;
+    this.#visit((cell, x, y) => {
+      if (predicate(cell, x, y, this)) total++;
+    });
+    return total;
+  }
+
+  /**
+   * Call `visitor(cell, x, y)` for each cell in reading order, stopping early
+   * if it returns `true`. Returns whether it stopped early.
+   */
+  #visit(visitor) {
     const { rows, width, height } = this;
     const center = this.origin === 'center';
     for (let row = 0; row < height; row++) {
@@ -152,9 +224,10 @@ export class Grid {
       const y = center ? this.#rowOffset - row : row;
       const cells = rows[row];
       for (let col = 0; col < width; col++) {
-        callback(cells[col], col - this.#colOffset, y, this);
+        if (visitor(cells[col], col - this.#colOffset, y) === true) return true;
       }
     }
+    return false;
   }
 
   /**
@@ -168,9 +241,7 @@ export class Grid {
    * @returns {Grid<U>}
    */
   map(callback) {
-    if (typeof callback !== 'function') {
-      throw new TypeError('map expects a callback function');
-    }
+    assertFunction(callback, 'map');
     return new Grid({
       width: this.width,
       height: this.height,
@@ -317,6 +388,12 @@ export function coords(x, y) {
  * @property {T | ((x: number, y: number) => T)} [fill=null] - A value for every
  *   cell, or a function called with each cell's grid coordinates.
  */
+
+function assertFunction(value, method) {
+  if (typeof value !== 'function') {
+    throw new TypeError(`${method} expects a callback function`);
+  }
+}
 
 function defaultCellText(value) {
   if (value === null || value === undefined) return '·';
