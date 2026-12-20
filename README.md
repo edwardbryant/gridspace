@@ -1,5 +1,7 @@
 # gridspace
 
+[![Tests](https://github.com/edwardbryant/gridspace/actions/workflows/test.yml/badge.svg)](https://github.com/edwardbryant/gridspace/actions/workflows/test.yml)
+
 Create 2D grids as arrays of arrays, and read and write cells by x, y coordinates. The origin can be the top-left corner or the centre of the grid.
 
 ## Install
