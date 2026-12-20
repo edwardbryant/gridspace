@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/edwardbryant/gridspace/actions/workflows/test.yml/badge.svg)](https://github.com/edwardbryant/gridspace/actions/workflows/test.yml)
 
-A JavaScript utility for creating 2D grids as arrays of arrays, with x, y coordinates. The utility attempts to be flexible for different needs by allowing the user to make grids of different sizes and set the grid origin to be either the top-left corner (default) or at the center of the grid. The utility also includes numerous helpers for using the grid, such as counting cells, finding specific cells, pathfinding between cells, and more (see, API below for a full list). 
+A JavaScript utility for creating 2D grids as arrays of arrays, with x, y coordinates. The utility attempts to be flexible for different needs by allowing the user to make grids of different sizes and set the grid origin to be either the top-left corner (default) or at the centre of the grid. The utility also includes numerous helpers for using the grid, such as counting cells, finding specific cells, pathfinding between cells, and more (see API below for a full list).
 
 The overall goal is to make a grid utility that is flexible and useful for a wide range of applications, including many grid-based games (e.g., military strategy or tactical games, life simulations, text-based adventures, etc.). If you attempt to use this utility and find it is lacking a feature you think is useful in your specific situation, I'd be happy to consider adding or expanding new features.
 
