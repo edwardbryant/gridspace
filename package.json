@@ -32,6 +32,14 @@
     "game-of-life"
   ],
   "author": "Edward Bryant",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/edwardbryant/gridspace.git"
+  },
+  "homepage": "https://github.com/edwardbryant/gridspace#readme",
+  "bugs": {
+    "url": "https://github.com/edwardbryant/gridspace/issues"
+  },
   "license": "MIT",
   "engines": {
     "node": ">=18"
