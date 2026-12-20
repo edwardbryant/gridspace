@@ -149,7 +149,7 @@ Returns a new `Grid`. Options:
 | `origin` | `'top-left'` | `'top-left'`: (0, 0) is the top-left cell and y increases downwards. `'center'`: (0, 0) is the middle cell and y increases upwards. With an even width or height there is no exact middle, so (0, 0) goes in the column or row just before it: in a 4 × 4 grid, it's the second cell of the second row. |
 | `fill` | `null` | A value for every cell, or a function `(x, y) => value` called with each cell's coordinates. |
 
-Throws a `TypeError` if neither `size` nor `width` is given, or if both are, and a `RangeError` for sizes that aren't positive integers, an unknown `origin`, or an even width or height on a centred grid.
+Throws a `TypeError` if neither `size` nor `width` is given, or if both are, and a `RangeError` for sizes that aren't positive integers or an unknown `origin`.
 
 A `fill` value that is an object is shared by every cell. To give each cell its own object, pass a function: `fill: () => ({})`. (A function value is always called as a fill function, so to fill cells *with* a function, wrap it: `fill: () => myFn`.)
 
