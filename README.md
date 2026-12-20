@@ -1,17 +1,17 @@
-# coordinate-grid-array
+# gridspace
 
 Create 2D grids as arrays of arrays, and read and write cells by x, y coordinates. The origin can be the top-left corner or the centre of the grid.
 
 ## Install
 
 ```sh
-npm install coordinate-grid-array
+npm install gridspace
 ```
 
 ## Usage
 
 ```js
-import { createGrid, coords, distance } from 'coordinate-grid-array';
+import { createGrid, coords, distance } from 'gridspace';
 
 // Top-left origin: (0, 0) is the top-left cell, y increases downwards.
 const board = createGrid({ width: 3, height: 2, fill: 0 });
@@ -107,7 +107,7 @@ plane.neighbours(0, 0, { diagonals: false }); // above, left, right, below
 ### Creating grids from data
 
 ```js
-import { Grid } from 'coordinate-grid-array';
+import { Grid } from 'gridspace';
 
 // From text: each character is a cell. Indentation and blank edge lines are ignored.
 const level = Grid.fromString(`

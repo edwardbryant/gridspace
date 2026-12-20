@@ -1,7 +1,7 @@
 {
-  "name": "coordinate-grid-array",
+  "name": "gridspace",
   "version": "0.1.0",
-  "description": "Create arrays of arrays representing coordinates on an x, y grid.",
+  "description": "2D grids addressed by x, y coordinates, with a top-left or centred origin, plus neighbours, searching, flood fill, paths, lines, transforms and text rendering.",
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
@@ -22,7 +22,13 @@
     "coordinates",
     "2d-array",
     "matrix",
-    "array"
+    "array",
+    "cartesian",
+    "neighbours",
+    "flood-fill",
+    "pathfinding",
+    "bresenham",
+    "game-of-life"
   ],
   "author": "",
   "license": "MIT",
