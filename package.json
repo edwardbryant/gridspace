@@ -1,6 +1,6 @@
 {
   "name": "gridspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "2D grids addressed by x, y coordinates, with a top-left or centred origin, plus neighbours, searching, flood fill, paths, lines, transforms and text rendering.",
   "type": "module",
   "main": "./src/index.js",
